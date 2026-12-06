@@ -15587,6 +15587,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             return prefix + LocaleController.formatSeenDate(date);
         }
+        if (org.telegram.messenger.AxionConfig.showSecondsInTime) {
+            return prefix + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date((long) (message.messageOwner.date) * 1000));
+        }
         return prefix + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
     }
 

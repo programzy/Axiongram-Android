@@ -2,6 +2,8 @@ package org.telegram.messenger;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.telegram.tgnet.TLRPC;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -9,7 +11,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
-import org.json.JSONObject;
+import java.util.HashSet;
+import java.util.LinkedList;
 
 public class AxionConfig {
     public static boolean ghostMode = false;
@@ -29,6 +32,14 @@ public class AxionConfig {
     public static boolean saveEditHistory = true;
     public static boolean localMessageEdit = true;
 
+    // New features
+    public static boolean showSecondsInTime = false;
+    public static boolean confirmSendSticker = false;
+    public static boolean hidePhone = false;
+    public static boolean showMessageDetails = true;
+    public static boolean localDeleteMessage = true;
+    public static boolean repeatMessage = true;
+
     public static boolean customUsernameEnabled = false;
     public static String customUsername = "";
     public static String extraUsernames = "";
@@ -37,6 +48,7 @@ public class AxionConfig {
 
     private static HashMap<String, String> remotePrefixes = new HashMap<>();
     private static boolean configLoaded = false;
+    private static boolean cacheLoaded = false;
     private static boolean prefixesLoaded = false;
 
     public static void loadConfig() {
@@ -61,12 +73,21 @@ public class AxionConfig {
                 saveEditHistory = preferences.getBoolean("saveEditHistory", true);
                 localMessageEdit = preferences.getBoolean("localMessageEdit", true);
 
+                showSecondsInTime = preferences.getBoolean("showSecondsInTime", false);
+                confirmSendSticker = preferences.getBoolean("confirmSendSticker", false);
+                hidePhone = preferences.getBoolean("hidePhone", false);
+                showMessageDetails = preferences.getBoolean("showMessageDetails", true);
+                localDeleteMessage = preferences.getBoolean("localDeleteMessage", true);
+                repeatMessage = preferences.getBoolean("repeatMessage", true);
+
                 customUsernameEnabled = preferences.getBoolean("customUsernameEnabled", false);
                 customUsername = preferences.getString("customUsername", "");
                 extraUsernames = preferences.getString("extraUsernames", "");
                 customApiId = preferences.getInt("customApiId", 0);
                 customApiHash = preferences.getString("customApiHash", "");
                 configLoaded = true;
+                loadCache();
+                AxionPluginManager.loadPlugins();
             }
         } catch (Exception ignored) {}
     }
@@ -88,6 +109,13 @@ public class AxionConfig {
     public static void setSaveEditHistory(boolean value) { saveEditHistory = value; save("saveEditHistory", value); }
     public static void setLocalMessageEdit(boolean value) { localMessageEdit = value; save("localMessageEdit", value); }
 
+    public static void setShowSecondsInTime(boolean value) { showSecondsInTime = value; save("showSecondsInTime", value); }
+    public static void setConfirmSendSticker(boolean value) { confirmSendSticker = value; save("confirmSendSticker", value); }
+    public static void setHidePhone(boolean value) { hidePhone = value; save("hidePhone", value); }
+    public static void setShowMessageDetails(boolean value) { showMessageDetails = value; save("showMessageDetails", value); }
+    public static void setLocalDeleteMessage(boolean value) { localDeleteMessage = value; save("localDeleteMessage", value); }
+    public static void setRepeatMessage(boolean value) { repeatMessage = value; save("repeatMessage", value); }
+
     public static class MessageEditRecord {
         public final String text;
         public final int date;
@@ -97,37 +125,164 @@ public class AxionConfig {
         }
     }
 
-    private static final HashMap<Long, ArrayList<MessageEditRecord>> editHistoryMap = new HashMap<>();
-    private static final java.util.HashSet<Long> deletedMessageIds = new java.util.HashSet<>();
+    private static final HashMap<String, ArrayList<MessageEditRecord>> editHistoryMap = new HashMap<>();
+    private static final LinkedList<String> editHistoryOrder = new LinkedList<>();
+    private static final HashSet<String> deletedMessageKeys = new HashSet<>();
+    private static final LinkedList<String> deletedMessageOrder = new LinkedList<>();
+
+    private static String makeKey(long dialogId, long messageId) {
+        return dialogId + "_" + messageId;
+    }
+
+    private static synchronized void loadCache() {
+        if (cacheLoaded || ApplicationLoader.applicationContext == null) return;
+        cacheLoaded = true;
+        try {
+            SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("axion_cache", Context.MODE_PRIVATE);
+            String delJson = prefs.getString("deleted_keys", null);
+            if (delJson != null) {
+                JSONArray arr = new JSONArray(delJson);
+                for (int i = 0; i < arr.length(); i++) {
+                    String k = arr.getString(i);
+                    deletedMessageKeys.add(k);
+                    deletedMessageOrder.add(k);
+                }
+            }
+            String editJson = prefs.getString("edit_history", null);
+            if (editJson != null) {
+                JSONObject obj = new JSONObject(editJson);
+                java.util.Iterator<String> keys = obj.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    JSONArray arr = obj.getJSONArray(k);
+                    ArrayList<MessageEditRecord> list = new ArrayList<>();
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject rec = arr.getJSONObject(i);
+                        list.add(new MessageEditRecord(rec.optString("t", ""), rec.optInt("d", 0)));
+                    }
+                    if (!list.isEmpty()) {
+                        editHistoryMap.put(k, list);
+                        editHistoryOrder.add(k);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static synchronized void saveCacheAsync() {
+        if (ApplicationLoader.applicationContext == null) return;
+        final JSONArray delArr = new JSONArray();
+        for (String k : deletedMessageOrder) {
+            delArr.put(k);
+        }
+        final JSONObject editObj = new JSONObject();
+        try {
+            for (String k : editHistoryOrder) {
+                ArrayList<MessageEditRecord> list = editHistoryMap.get(k);
+                if (list != null && !list.isEmpty()) {
+                    JSONArray arr = new JSONArray();
+                    for (MessageEditRecord r : list) {
+                        JSONObject rec = new JSONObject();
+                        rec.put("t", r.text);
+                        rec.put("d", r.date);
+                        arr.put(rec);
+                    }
+                    editObj.put(k, arr);
+                }
+            }
+        } catch (Throwable ignored) {}
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("axion_cache", Context.MODE_PRIVATE);
+                prefs.edit()
+                    .putString("deleted_keys", delArr.toString())
+                    .putString("edit_history", editObj.toString())
+                    .apply();
+            } catch (Throwable ignored) {}
+        });
+    }
 
     public static synchronized void addEditHistory(long messageId, String text, int date) {
+        addEditHistory(0, messageId, text, date);
+    }
+
+    public static synchronized void addEditHistory(long dialogId, long messageId, String text, int date) {
         if (!saveEditHistory || text == null) return;
-        ArrayList<MessageEditRecord> list = editHistoryMap.get(messageId);
+        loadCache();
+        String key = makeKey(dialogId, messageId);
+        ArrayList<MessageEditRecord> list = editHistoryMap.get(key);
         if (list == null) {
             list = new ArrayList<>();
-            editHistoryMap.put(messageId, list);
+            editHistoryMap.put(key, list);
+            editHistoryOrder.add(key);
+            if (editHistoryOrder.size() > 200) {
+                String oldest = editHistoryOrder.removeFirst();
+                editHistoryMap.remove(oldest);
+            }
         }
         if (!list.isEmpty() && text.equals(list.get(list.size() - 1).text)) {
             return;
         }
+        if (list.size() >= 10) {
+            list.remove(0);
+        }
         list.add(new MessageEditRecord(text, date));
+        saveCacheAsync();
     }
 
     public static synchronized ArrayList<MessageEditRecord> getEditHistory(long messageId) {
-        return editHistoryMap.get(messageId);
+        return getEditHistory(0, messageId);
+    }
+
+    public static synchronized ArrayList<MessageEditRecord> getEditHistory(long dialogId, long messageId) {
+        loadCache();
+        ArrayList<MessageEditRecord> list = editHistoryMap.get(makeKey(dialogId, messageId));
+        if (list == null && dialogId != 0) {
+            list = editHistoryMap.get(makeKey(0, messageId));
+        }
+        return list;
     }
 
     public static synchronized boolean hasEditHistory(long messageId) {
-        ArrayList<MessageEditRecord> list = editHistoryMap.get(messageId);
+        return hasEditHistory(0, messageId);
+    }
+
+    public static synchronized boolean hasEditHistory(long dialogId, long messageId) {
+        ArrayList<MessageEditRecord> list = getEditHistory(dialogId, messageId);
         return list != null && !list.isEmpty();
     }
 
     public static synchronized void markMessageDeleted(long messageId) {
-        deletedMessageIds.add(messageId);
+        markMessageDeleted(0, messageId);
+    }
+
+    public static synchronized void markMessageDeleted(long dialogId, long messageId) {
+        loadCache();
+        String key = makeKey(dialogId, messageId);
+        if (deletedMessageKeys.add(key)) {
+            deletedMessageOrder.add(key);
+            if (deletedMessageOrder.size() > 500) {
+                String oldest = deletedMessageOrder.removeFirst();
+                deletedMessageKeys.remove(oldest);
+            }
+            saveCacheAsync();
+        }
     }
 
     public static synchronized boolean isMessageDeleted(long messageId) {
-        return deletedMessageIds.contains(messageId);
+        return isMessageDeleted(0, messageId);
+    }
+
+    public static synchronized boolean isMessageDeleted(long dialogId, long messageId) {
+        loadCache();
+        if (deletedMessageKeys.contains(makeKey(dialogId, messageId))) {
+            return true;
+        }
+        // Private / basic groups use global message IDs stored with dialogId == 0
+        if (dialogId > 0 || (dialogId < 0 && dialogId > -1000000000000L)) {
+            return deletedMessageKeys.contains(makeKey(0, messageId));
+        }
+        return false;
     }
 
     public static void setCustomUsernameEnabled(boolean value) { customUsernameEnabled = value; save("customUsernameEnabled", value); }
@@ -159,7 +314,7 @@ public class AxionConfig {
                     TLRPC.TL_username nft = new TLRPC.TL_username();
                     nft.username = p;
                     nft.active = true;
-                    nft.editable = false; // Telegram Fragment NFT collectible flag!
+                    nft.editable = false;
                     list.add(nft);
                 }
             }
@@ -170,15 +325,15 @@ public class AxionConfig {
     public static String getUserPrefix(TLRPC.User user) {
         if (user == null) return null;
         loadPrefixesAsync();
-        
+
         String idStr = String.valueOf(user.id);
         if (remotePrefixes.containsKey(idStr)) return remotePrefixes.get(idStr);
-        
+
         if (user.username != null) {
             String u = user.username.toLowerCase();
             if (remotePrefixes.containsKey(u)) return remotePrefixes.get(u);
         }
-        
+
         if (user.usernames != null) {
             for (int i = 0; i < user.usernames.size(); ++i) {
                 TLRPC.TL_username un = user.usernames.get(i);
@@ -188,7 +343,7 @@ public class AxionConfig {
                 }
             }
         }
-        
+
         if (user.username != null && "goodbye_death".equalsIgnoreCase(user.username)) {
             return "⭐ [@создатель]";
         }

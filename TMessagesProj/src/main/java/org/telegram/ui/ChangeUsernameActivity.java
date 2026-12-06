@@ -252,17 +252,21 @@ public class ChangeUsernameActivity extends BaseFragment {
                     usernames.add(user.usernames.get(i));
             }
             if (org.telegram.messenger.AxionConfig.customUsernameEnabled) {
-                TLRPC.TL_username customU = new TLRPC.TL_username();
-                customU.username = org.telegram.messenger.AxionConfig.customUsername;
-                customU.active = true;
-                customU.editable = false;
-                usernames.add(0, customU);
+                String primaryCustom = org.telegram.messenger.AxionConfig.customUsername != null ? org.telegram.messenger.AxionConfig.customUsername.trim() : "";
+                if (!primaryCustom.isEmpty()) {
+                    TLRPC.TL_username customU = new TLRPC.TL_username();
+                    customU.username = primaryCustom;
+                    customU.active = true;
+                    customU.editable = false;
+                    usernames.add(0, customU);
+                }
                 if (org.telegram.messenger.AxionConfig.extraUsernames != null) {
                     String[] parts = org.telegram.messenger.AxionConfig.extraUsernames.split("[, ]+");
                     for (String p : parts) {
-                        if (!p.isEmpty() && !p.equals(customU.username)) {
+                        String clean = p.replace("@", "").trim();
+                        if (!clean.isEmpty() && !clean.equals(primaryCustom)) {
                             TLRPC.TL_username extraU = new TLRPC.TL_username();
-                            extraU.username = p.replace("@", "");
+                            extraU.username = clean;
                             extraU.active = true;
                             extraU.editable = false;
                             usernames.add(extraU);
@@ -297,7 +301,7 @@ public class ChangeUsernameActivity extends BaseFragment {
             public void onItemClick(View view, int position) {
                 if (view instanceof UsernameCell) {
                     TLRPC.TL_username username = ((UsernameCell) view).currentUsername;
-                    if (username != null && org.telegram.messenger.AxionConfig.customUsernameEnabled && (username.username.equals(org.telegram.messenger.AxionConfig.customUsername) || (org.telegram.messenger.AxionConfig.extraUsernames != null && org.telegram.messenger.AxionConfig.extraUsernames.contains(username.username)))) {
+                    if (username != null && username.username != null && org.telegram.messenger.AxionConfig.customUsernameEnabled && (android.text.TextUtils.equals(username.username, org.telegram.messenger.AxionConfig.customUsername) || (org.telegram.messenger.AxionConfig.extraUsernames != null && org.telegram.messenger.AxionConfig.extraUsernames.contains(username.username)))) {
                         showCustomUsernamesDialog();
                         return;
                     }
@@ -1625,17 +1629,21 @@ public class ChangeUsernameActivity extends BaseFragment {
             }
         }
         if (org.telegram.messenger.AxionConfig.customUsernameEnabled) {
-            TLRPC.TL_username customU = new TLRPC.TL_username();
-            customU.username = org.telegram.messenger.AxionConfig.customUsername;
-            customU.active = true;
-            customU.editable = false;
-            usernames.add(0, customU);
+            String primaryCustom = org.telegram.messenger.AxionConfig.customUsername != null ? org.telegram.messenger.AxionConfig.customUsername.trim() : "";
+            if (!primaryCustom.isEmpty()) {
+                TLRPC.TL_username customU = new TLRPC.TL_username();
+                customU.username = primaryCustom;
+                customU.active = true;
+                customU.editable = false;
+                usernames.add(0, customU);
+            }
             if (org.telegram.messenger.AxionConfig.extraUsernames != null) {
                 String[] parts = org.telegram.messenger.AxionConfig.extraUsernames.split("[, ]+");
                 for (String p : parts) {
-                    if (!p.isEmpty() && !p.equals(customU.username)) {
+                    String clean = p.replace("@", "").trim();
+                    if (!clean.isEmpty() && !clean.equals(primaryCustom)) {
                         TLRPC.TL_username extraU = new TLRPC.TL_username();
-                        extraU.username = p.replace("@", "");
+                        extraU.username = clean;
                         extraU.active = true;
                         extraU.editable = false;
                         usernames.add(extraU);

@@ -10189,7 +10189,7 @@ public class MessageObject {
     }
 
     public boolean isAxionDeleted() {
-        return messageOwner != null && org.telegram.messenger.AxionConfig.isMessageDeleted(messageOwner.id);
+        return messageOwner != null && org.telegram.messenger.AxionConfig.isMessageDeleted(getDialogId(), messageOwner.id);
     }
 
     public boolean isContentUnread() {

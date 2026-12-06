@@ -19447,8 +19447,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                     arrayList.addAll(update.messages);
                 } else if (update.messages != null) {
+                    long chanDialogId = -update.channel_id;
                     for (int i = 0; i < update.messages.size(); i++) {
-                        org.telegram.messenger.AxionConfig.markMessageDeleted(update.messages.get(i));
+                        org.telegram.messenger.AxionConfig.markMessageDeleted(chanDialogId, update.messages.get(i));
                     }
                 }
             } else if (baseUpdate instanceof TL_update.TL_updateChannel) {
@@ -19518,7 +19519,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (editMsg != null) {
                         MessageObject existing = dialogMessagesByIds.get(editMsg.id);
                         if (existing != null && existing.messageOwner != null && existing.messageOwner.message != null && !existing.messageOwner.message.equals(editMsg.message)) {
-                            org.telegram.messenger.AxionConfig.addEditHistory(editMsg.id, existing.messageOwner.message, existing.messageOwner.edit_date != 0 ? existing.messageOwner.edit_date : existing.messageOwner.date);
+                            org.telegram.messenger.AxionConfig.addEditHistory(existing.getDialogId(), editMsg.id, existing.messageOwner.message, existing.messageOwner.edit_date != 0 ? existing.messageOwner.edit_date : existing.messageOwner.date);
                         }
                     }
                 } catch (Throwable ignored) {}

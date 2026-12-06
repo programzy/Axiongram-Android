@@ -464,8 +464,12 @@ public class ConnectionsManager extends BaseController {
                 try {
                     if (object instanceof TLRPC.TL_channels_readHistory ||
                         object instanceof TLRPC.TL_messages_readDiscussion ||
+                        object instanceof TLRPC.TL_messages_readEncryptedHistory ||
+                        object instanceof TLRPC.TL_channels_readMessageContents ||
                         object.getClass().getSimpleName().contains("readDiscussion") ||
-                        object.getClass().getSimpleName().contains("channels_readHistory")) {
+                        object.getClass().getSimpleName().contains("channels_readHistory") ||
+                        object.getClass().getSimpleName().contains("readEncryptedHistory") ||
+                        object.getClass().getSimpleName().contains("channels_readMessageContents")) {
                         onComplete.run(new TLRPC.TL_boolTrue(), null);
                     } else {
                         TLRPC.TL_messages_affectedMessages fakeRes = new TLRPC.TL_messages_affectedMessages();
@@ -486,10 +490,15 @@ public class ConnectionsManager extends BaseController {
         )) {
             if (onComplete != null) {
                 try {
-                    TLRPC.TL_messages_affectedMessages fakeRes = new TLRPC.TL_messages_affectedMessages();
-                    fakeRes.pts = -1;
-                    fakeRes.pts_count = 0;
-                    onComplete.run(fakeRes, null);
+                    if (object instanceof TLRPC.TL_channels_readMessageContents ||
+                        object.getClass().getSimpleName().contains("channels_readMessageContents")) {
+                        onComplete.run(new TLRPC.TL_boolTrue(), null);
+                    } else {
+                        TLRPC.TL_messages_affectedMessages fakeRes = new TLRPC.TL_messages_affectedMessages();
+                        fakeRes.pts = -1;
+                        fakeRes.pts_count = 0;
+                        onComplete.run(fakeRes, null);
+                    }
                 } catch (Throwable ignored) {}
             }
             return;

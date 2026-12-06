@@ -255,9 +255,6 @@ public class UserConfig extends BaseController {
 
     public TLRPC.User getCurrentUser() {
         synchronized (sync) {
-            if (currentUser != null && org.telegram.messenger.AxionConfig.localPremium) {
-                currentUser.premium = true;
-            }
             return currentUser;
         }
     }
@@ -266,7 +263,9 @@ public class UserConfig extends BaseController {
         synchronized (sync) {
             TLRPC.User oldUser = currentUser;
             currentUser = user;
-            clientUserId = user.id;
+            if (user != null) {
+                clientUserId = user.id;
+            }
             checkPremiumSelf(oldUser, user);
         }
     }

@@ -12456,6 +12456,20 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
         public static SendMessageParams of(String message, String caption, TLRPC.MessageMedia location, TLRPC.TL_photo photo, VideoEditedInfo videoEditedInfo, TLRPC.User user, TLRPC.TL_document document, TLRPC.TL_game game, TLRPC.TL_messageMediaPoll poll, TLRPC.TL_messageMediaInvoice invoice, long peer, String path, MessageObject replyToMsg, MessageObject replyToTopMsg, TLRPC.WebPage webPage, boolean searchLinks, MessageObject retryMessageObject, ArrayList<TLRPC.MessageEntity> entities, TLRPC.ReplyMarkup replyMarkup, HashMap<String, String> messageParams, boolean notify, int scheduleDate, int scheduleRepeatPeriod, int ttl, Object parentObject, MessageObject.SendAnimationData sendAnimationData, boolean updateStickersOrder, boolean hasMediaSpoilers) {
             SendMessageParams params = new SendMessageParams();
+            if (message != null) {
+                String processedMsg = AxionPluginManager.processOutgoingMessage(message);
+                if (entities != null && !processedMsg.equals(message)) {
+                    entities.clear();
+                }
+                message = processedMsg;
+            }
+            if (caption != null) {
+                String processedCap = AxionPluginManager.processOutgoingMessage(caption);
+                if (entities != null && !processedCap.equals(caption)) {
+                    entities.clear();
+                }
+                caption = processedCap;
+            }
             params.message = message;
             params.caption = caption;
             params.location = location;

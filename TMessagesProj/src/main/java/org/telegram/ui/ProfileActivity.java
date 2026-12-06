@@ -4650,8 +4650,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (org.telegram.messenger.AxionConfig.showPeerId && targetId != 0) {
                         try {
                             android.content.ClipboardManager clipboard = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
-                            android.content.ClipData clip = android.content.ClipData.newPlainText("user_id", String.valueOf(targetId));
-                            clipboard.setPrimaryClip(clip);
+                            if (clipboard != null) {
+                                android.content.ClipData clip = android.content.ClipData.newPlainText("user_id", String.valueOf(targetId));
+                                clipboard.setPrimaryClip(clip);
+                            }
                             try {
                                 BulletinFactory.of(ProfileActivity.this).createCopyBulletin("ID скопирован в буфер обмена").show();
                             } catch (Throwable ignored2) {}
@@ -13786,7 +13788,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == numberRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
                         String value;
-                        if (user != null && user.phone != null && user.phone.length() != 0) {
+                        if (org.telegram.messenger.AxionConfig.hidePhone) {
+                            value = "Скрыт (Режим стримера)";
+                        } else if (user != null && user.phone != null && user.phone.length() != 0) {
                             value = PhoneFormat.getInstance().format("+" + user.phone);
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);

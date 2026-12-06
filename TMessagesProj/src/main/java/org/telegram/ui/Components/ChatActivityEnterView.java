@@ -12525,7 +12525,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 delegate.onMessageSend(null, notify, scheduleDate, 0, 0);
                             }
                         };
-                        if (!showConfirmAlert(runnable)) {
+                        if (org.telegram.messenger.AxionConfig.confirmSendSticker && parentActivity != null) {
+                            new org.telegram.ui.ActionBar.AlertDialog.Builder(parentActivity, resourcesProvider)
+                                .setTitle("Отправка GIF")
+                                .setMessage("Вы действительно хотите отправить эту GIF?")
+                                .setPositiveButton("Отправить", (d, w) -> runnable.run())
+                                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                                .show();
+                        } else if (!showConfirmAlert(runnable)) {
                             runnable.run();
                         }
                     });
@@ -12799,7 +12806,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     MediaDataController.getInstance(currentAccount).addRecentSticker(MediaDataController.TYPE_IMAGE, parent, sticker, (int) (System.currentTimeMillis() / 1000), false);
                 };
-                if (!showConfirmAlert(runnable)) {
+                if (org.telegram.messenger.AxionConfig.confirmSendSticker && parentActivity != null) {
+                    new org.telegram.ui.ActionBar.AlertDialog.Builder(parentActivity, resourcesProvider)
+                        .setTitle("Отправка стикера")
+                        .setMessage("Вы действительно хотите отправить этот стикер?")
+                        .setPositiveButton("Отправить", (d, w) -> runnable.run())
+                        .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                        .show();
+                } else if (!showConfirmAlert(runnable)) {
                     runnable.run();
                 }
             });

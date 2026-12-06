@@ -1257,6 +1257,9 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_EDIT = 12;
     public final static int OPTION_VIEW_EDIT_HISTORY = 13371;
     public final static int OPTION_LOCAL_EDIT = 13372;
+    public final static int OPTION_MESSAGE_DETAILS = 13373;
+    public final static int OPTION_LOCAL_DELETE = 13374;
+    public final static int OPTION_REPEAT_MESSAGE = 13375;
     public final static int OPTION_PIN = 13;
     public final static int OPTION_UNPIN = 14;
     public final static int OPTION_ADD_CONTACT = 15;
@@ -34061,7 +34064,7 @@ public class ChatActivity extends BaseFragment implements
         if (getParentActivity() == null || msg == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setTitle("История изменений");
-        java.util.ArrayList<org.telegram.messenger.AxionConfig.MessageEditRecord> history = org.telegram.messenger.AxionConfig.getEditHistory(msg.getId());
+        java.util.ArrayList<org.telegram.messenger.AxionConfig.MessageEditRecord> history = org.telegram.messenger.AxionConfig.getEditHistory(msg.getDialogId(), msg.getId());
         StringBuilder sb = new StringBuilder();
         if (history != null && !history.isEmpty()) {
             for (int i = 0; i < history.size(); i++) {
@@ -34104,6 +34107,12 @@ public class ChatActivity extends BaseFragment implements
             String newText = editText.getText().toString();
             if (msg.messageOwner != null) {
                 msg.messageOwner.message = newText;
+                if (msg.messageOwner.entities != null) {
+                    msg.messageOwner.entities.clear();
+                }
+            }
+            if (msg.type != 0 || msg.caption != null) {
+                msg.caption = newText;
             }
             msg.messageText = newText;
             msg.resetLayout();
@@ -34114,6 +34123,40 @@ public class ChatActivity extends BaseFragment implements
             org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_edit, "Текст сообщения изменен локально").show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showAxionMessageDetailsDialog(MessageObject msg) {
+        if (getParentActivity() == null || msg == null || msg.messageOwner == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle("🔍 Подробности сообщения");
+        StringBuilder sb = new StringBuilder();
+        sb.append("ID сообщения: ").append(msg.getId()).append("\n");
+        sb.append("ID чата: ").append(msg.getDialogId()).append("\n");
+        long fromId = msg.getFromChatId();
+        if (fromId != 0) {
+            sb.append("ID отправителя: ").append(fromId).append("\n");
+        }
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.getDefault());
+        sb.append("Отправлено: ").append(sdf.format(new java.util.Date((long) msg.messageOwner.date * 1000L))).append("\n");
+        if (msg.messageOwner.edit_date != 0) {
+            sb.append("Изменено: ").append(sdf.format(new java.util.Date((long) msg.messageOwner.edit_date * 1000L))).append("\n");
+        }
+        sb.append("Тип: ").append(msg.type).append("\n");
+        if (msg.isAxionDeleted()) {
+            sb.append("Статус: 🗑️ Удалено собеседником (сохранено AxionGram)\n");
+        }
+        builder.setMessage(sb.toString().trim());
+        builder.setNeutralButton("Копировать ID", (d, w) -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("msg_id", String.valueOf(msg.getId())));
+                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createCopyBulletin("ID сообщения скопирован").show();
+                }
+            } catch (Throwable ignored) {}
+        });
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
         showDialog(builder.create());
     }
 
@@ -34862,6 +34905,37 @@ public class ChatActivity extends BaseFragment implements
             case OPTION_LOCAL_EDIT: {
                 if (selectedObject != null) {
                     showAxionLocalEditDialog(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_MESSAGE_DETAILS: {
+                if (selectedObject != null) {
+                    showAxionMessageDetailsDialog(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_LOCAL_DELETE: {
+                if (selectedObject != null) {
+                    java.util.ArrayList<Integer> delIds = new java.util.ArrayList<>();
+                    delIds.add(selectedObject.getId());
+                    long chId = currentChat != null && ChatObject.isChannel(currentChat) ? currentChat.id : 0L;
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.messagesDeleted, delIds, chId, chatMode == MODE_SCHEDULED);
+                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_delete, "Сообщение скрыто локально").show();
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_REPEAT_MESSAGE: {
+                if (selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
+                    SendMessagesHelper.getInstance(currentAccount).sendMessage(SendMessagesHelper.SendMessageParams.of(selectedObject.messageText.toString(), dialog_id, null, getThreadMessage(), null, true, null, null, null, true, 0, 0, null, false));
                 }
                 selectedObject = null;
                 selectedObjectGroup = null;
@@ -46703,7 +46777,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_EDIT);
                     icons.add(R.drawable.msg_edit);
                 }
-                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getId())))) {
+                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())))) {
                     items.add("История изменений");
                     options.add(OPTION_VIEW_EDIT_HISTORY);
                     icons.add(R.drawable.msg_log);
@@ -46712,6 +46786,21 @@ public class ChatActivity extends BaseFragment implements
                     items.add("Изменить (локально)");
                     options.add(OPTION_LOCAL_EDIT);
                     icons.add(R.drawable.msg_edit);
+                }
+                if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
+                    items.add("Повторить");
+                    options.add(OPTION_REPEAT_MESSAGE);
+                    icons.add(R.drawable.msg_forward);
+                }
+                if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
+                    items.add("Подробности");
+                    options.add(OPTION_MESSAGE_DETAILS);
+                    icons.add(R.drawable.msg_info);
+                }
+                if (org.telegram.messenger.AxionConfig.localDeleteMessage && selectedObject != null) {
+                    items.add("Скрыть локально");
+                    options.add(OPTION_LOCAL_DELETE);
+                    icons.add(R.drawable.msg_delete);
                 }
                 if (ChatObject.isMonoForum(currentChat) && selectedObject.getGroupId() == 0 && selectedObjectGroup == null && message != null && message.messageOwner != null && message.messageOwner.suggested_post == null && message.messageOwner.action == null) {
                     items.add(LocaleController.getString(R.string.EditOfferAdd));

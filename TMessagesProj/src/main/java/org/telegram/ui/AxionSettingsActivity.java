@@ -4,12 +4,11 @@ import android.content.Context;
 import android.view.View;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AxionConfig;
-import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.AxionPluginManager;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.EditTextBoldCursor;
-import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -18,6 +17,7 @@ import java.util.ArrayList;
 
 public class AxionSettingsActivity extends UniversalFragment {
 
+    private static final int ID_PLUGIN_MARKET = 100;
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_HIDE_TYPING = 2;
     private static final int ID_HIDE_READ_VOICE = 3;
@@ -35,6 +35,12 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_SHOW_DELETED_MARK = 15;
     private static final int ID_SAVE_EDIT_HISTORY = 16;
     private static final int ID_LOCAL_MESSAGE_EDIT = 17;
+    private static final int ID_SHOW_SECONDS = 18;
+    private static final int ID_CONFIRM_STICKER = 19;
+    private static final int ID_HIDE_PHONE = 20;
+    private static final int ID_MESSAGE_DETAILS = 21;
+    private static final int ID_LOCAL_DELETE = 22;
+    private static final int ID_REPEAT_MESSAGE = 23;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -69,6 +75,10 @@ public class AxionSettingsActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         AxionConfig.loadConfig();
 
+        items.add(UItem.asHeader("Расширения и плагины"));
+        items.add(UItem.asButton(ID_PLUGIN_MARKET, "🧩 Маркет плагинов Axion", AxionPluginManager.getInstalledCount() + " актив."));
+        items.add(UItem.asShadow("Устанавливайте готовые плагины и создавайте свои макросы автозамены для чатов и приватности."));
+
         items.add(UItem.asHeader("Приватность и статус"));
         items.add(UItem.asCheck(ID_GHOST_MODE, "Режим призрака")
                 .setChecked(AxionConfig.ghostMode));
@@ -86,18 +96,14 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .setChecked(AxionConfig.offlineMode));
         items.add(UItem.asShadow("Устанавливает статус «был в сети недавно», скрывая вашу онлайн-активность."));
 
+        items.add(UItem.asCheck(ID_HIDE_PHONE, "Режим стримера (скрывать номер телефона)")
+                .setChecked(AxionConfig.hidePhone));
+        items.add(UItem.asShadow("Маскирует ваш номер телефона в настройках и профиле для безопасных скриншотов и трансляций."));
+
         items.add(UItem.asHeader("Чаты и сообщения"));
         items.add(UItem.asCheck(ID_ANTI_DELETE, "Защита от удаления сообщений")
                 .setChecked(AxionConfig.antiDelete));
         items.add(UItem.asShadow("Удаленные собеседником сообщения остаются в вашей переписке."));
-
-        items.add(UItem.asCheck(ID_FORWARD_NO_QUOTE, "Пересылка без авторства (Clean Forward)")
-                .setChecked(AxionConfig.forwardNoQuote));
-        items.add(UItem.asShadow("Пересылает любые сообщения без плашки «Переслано от...»."));
-
-        items.add(UItem.asCheck(ID_CONFIRM_CALL, "Подтверждение перед звонком")
-                .setChecked(AxionConfig.confirmCall));
-        items.add(UItem.asShadow("Показывает диалог подтверждения перед началом голосового или видеозвонка."));
 
         items.add(UItem.asCheck(ID_SHOW_DELETED_MARK, "Метка на удаленных сообщениях (🗑️)")
                 .setChecked(AxionConfig.showDeletedMark));
@@ -110,6 +116,34 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_LOCAL_MESSAGE_EDIT, "Локальное редактирование любых сообщений")
                 .setChecked(AxionConfig.localMessageEdit));
         items.add(UItem.asShadow("Добавляет пункт «Изменить (локально)» в контекстное меню для визуального изменения текста."));
+
+        items.add(UItem.asCheck(ID_MESSAGE_DETAILS, "Инспектор сообщений (Подробности)")
+                .setChecked(AxionConfig.showMessageDetails));
+        items.add(UItem.asShadow("Добавляет пункт «Подробности» в меню сообщения для просмотра ID, точного времени и флагов."));
+
+        items.add(UItem.asCheck(ID_REPEAT_MESSAGE, "Кнопка «Повторить» в меню сообщения")
+                .setChecked(AxionConfig.repeatMessage));
+        items.add(UItem.asShadow("Позволяет быстро продублировать текст выбранного сообщения в чат."));
+
+        items.add(UItem.asCheck(ID_LOCAL_DELETE, "Кнопка «Скрыть локально» в меню сообщения")
+                .setChecked(AxionConfig.localDeleteMessage));
+        items.add(UItem.asShadow("Удаляет сообщение только с вашего экрана без отправки запроса на сервер."));
+
+        items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)")
+                .setChecked(AxionConfig.showSecondsInTime));
+        items.add(UItem.asShadow("Отображает точное время отправки сообщений с точностью до секунды."));
+
+        items.add(UItem.asCheck(ID_FORWARD_NO_QUOTE, "Пересылка без авторства (Clean Forward)")
+                .setChecked(AxionConfig.forwardNoQuote));
+        items.add(UItem.asShadow("Пересылает любые сообщения без плашки «Переслано от...»."));
+
+        items.add(UItem.asCheck(ID_CONFIRM_STICKER, "Подтверждение отправки стикеров и GIF")
+                .setChecked(AxionConfig.confirmSendSticker));
+        items.add(UItem.asShadow("Защищает от случайного нажатия на стикер или GIF в панели выбора."));
+
+        items.add(UItem.asCheck(ID_CONFIRM_CALL, "Подтверждение перед звонком")
+                .setChecked(AxionConfig.confirmCall));
+        items.add(UItem.asShadow("Показывает диалог подтверждения перед началом голосового или видеозвонка."));
 
         items.add(UItem.asHeader("Защита контента и интерфейс"));
         items.add(UItem.asCheck(ID_ALLOW_SAVE_RESTRICTED, "Разрешить скриншоты и сохранение")
@@ -150,59 +184,60 @@ public class AxionSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == ID_GHOST_MODE) {
+        if (item.id == ID_PLUGIN_MARKET) {
+            presentFragment(new AxionPluginMarketActivity());
+            return;
+        } else if (item.id == ID_GHOST_MODE) {
             AxionConfig.setGhostMode(!AxionConfig.ghostMode);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_HIDE_TYPING) {
             AxionConfig.setHideTyping(!AxionConfig.hideTyping);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_HIDE_READ_VOICE) {
             AxionConfig.setHideReadVoice(!AxionConfig.hideReadVoice);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_OFFLINE_MODE) {
             AxionConfig.setOfflineMode(!AxionConfig.offlineMode);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        } else if (item.id == ID_HIDE_PHONE) {
+            AxionConfig.setHidePhone(!AxionConfig.hidePhone);
         } else if (item.id == ID_ALLOW_SAVE_RESTRICTED) {
             AxionConfig.setAllowSaveRestricted(!AxionConfig.allowSaveRestricted);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_PREVENT_TTL) {
             AxionConfig.setPreventTTL(!AxionConfig.preventTTL);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_BLOCK_SPONSORED) {
             AxionConfig.setBlockSponsored(!AxionConfig.blockSponsored);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_SHOW_PEER_ID) {
             AxionConfig.setShowPeerId(!AxionConfig.showPeerId);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_SMOOTH_TYPING) {
             AxionConfig.setSmoothTyping(!AxionConfig.smoothTyping);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_ANTI_DELETE) {
             AxionConfig.setAntiDelete(!AxionConfig.antiDelete);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_FORWARD_NO_QUOTE) {
             AxionConfig.setForwardNoQuote(!AxionConfig.forwardNoQuote);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        } else if (item.id == ID_CONFIRM_STICKER) {
+            AxionConfig.setConfirmSendSticker(!AxionConfig.confirmSendSticker);
         } else if (item.id == ID_CONFIRM_CALL) {
             AxionConfig.setConfirmCall(!AxionConfig.confirmCall);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_LOCAL_PREMIUM) {
             AxionConfig.setLocalPremium(!AxionConfig.localPremium);
             getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.currentUserPremiumStatusChanged);
             org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(org.telegram.messenger.NotificationCenter.premiumStatusChangedGlobal);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_SHOW_DELETED_MARK) {
             AxionConfig.setShowDeletedMark(!AxionConfig.showDeletedMark);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_SAVE_EDIT_HISTORY) {
             AxionConfig.setSaveEditHistory(!AxionConfig.saveEditHistory);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
         } else if (item.id == ID_LOCAL_MESSAGE_EDIT) {
             AxionConfig.setLocalMessageEdit(!AxionConfig.localMessageEdit);
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        } else if (item.id == ID_SHOW_SECONDS) {
+            AxionConfig.setShowSecondsInTime(!AxionConfig.showSecondsInTime);
+        } else if (item.id == ID_MESSAGE_DETAILS) {
+            AxionConfig.setShowMessageDetails(!AxionConfig.showMessageDetails);
+        } else if (item.id == ID_LOCAL_DELETE) {
+            AxionConfig.setLocalDeleteMessage(!AxionConfig.localDeleteMessage);
+        } else if (item.id == ID_REPEAT_MESSAGE) {
+            AxionConfig.setRepeatMessage(!AxionConfig.repeatMessage);
         } else if (item.id == ID_CUSTOM_USERNAME) {
             showVisualUsernamesDialog();
+            return;
         }
+        if (listView != null && listView.adapter != null) listView.adapter.update(true);
     }
 
     private void showVisualUsernamesDialog() {
