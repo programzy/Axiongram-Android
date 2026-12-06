@@ -53,7 +53,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         listView.setSectionsDrawBackground(true);
 
         ActionBarMenu menu = actionBar.createMenu();
-        ActionBarMenuItem searchItem = menu.addItem(0, R.drawable.ic_ab_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+        ActionBarMenuItem searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
             public void onTextChanged(android.widget.EditText editText) {
                 searchQuery = editText.getText().toString();
