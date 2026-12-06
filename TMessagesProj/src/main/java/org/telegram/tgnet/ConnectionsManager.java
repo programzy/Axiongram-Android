@@ -560,7 +560,7 @@ public class ConnectionsManager extends BaseController {
                         error.code = errorCode;
                         error.text = errorText;
                         if (error.code != -2000) {
-                            AxionLogger.e("RPC", object.getClass().getSimpleName() + " -> " + error.code + " " + error.text, null);
+                            org.telegram.messenger.AxionLogger.e("RPC", object.getClass().getSimpleName() + " -> " + error.code + " " + error.text, null);
                             if (BuildVars.LOGS_ENABLED) {
                                 FileLog.e(object + " got error " + error.code + " " + error.text);
                             }
@@ -802,7 +802,7 @@ public class ConnectionsManager extends BaseController {
         String installer = "";
         String packageId = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext.getPackageName() : "org.axiongram.messenger";
         boolean safeUserPremium = false;
-        AxionLogger.i("NET", "init apiId=" + apiId + " pkg=" + packageId + " installer=" + installer + " model=" + deviceModel + " ver=" + appVersion);
+        org.telegram.messenger.AxionLogger.i("NET", "init apiId=" + apiId + " pkg=" + packageId + " installer=" + installer + " model=" + deviceModel + " ver=" + appVersion);
 
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, safeUserPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
         checkConnection();
