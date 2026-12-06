@@ -559,8 +559,11 @@ public class ConnectionsManager extends BaseController {
                         error = new TLRPC.TL_error();
                         error.code = errorCode;
                         error.text = errorText;
-                        if (BuildVars.LOGS_ENABLED && error.code != -2000) {
-                            FileLog.e(object + " got error " + error.code + " " + error.text);
+                        if (error.code != -2000) {
+                            AxionLogger.e("RPC", object.getClass().getSimpleName() + " -> " + error.code + " " + error.text, null);
+                            if (BuildVars.LOGS_ENABLED) {
+                                FileLog.e(object + " got error " + error.code + " " + error.text);
+                            }
                         }
                     }
                     if ((connectionType & ConnectionTypeDownload) != 0 && VideoPlayer.activePlayers.isEmpty()) {
@@ -796,9 +799,10 @@ public class ConnectionsManager extends BaseController {
                         proxySettings.getUser(), proxySettings.getPassword(), proxySettings.getSecret());
             }
         }
-        String installer = "com.android.vending";
-        String packageId = "org.telegram.messenger";
+        String installer = "";
+        String packageId = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext.getPackageName() : "org.axiongram.messenger";
         boolean safeUserPremium = false;
+        AxionLogger.i("NET", "init apiId=" + apiId + " pkg=" + packageId + " installer=" + installer + " model=" + deviceModel + " ver=" + appVersion);
 
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, safeUserPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
         checkConnection();

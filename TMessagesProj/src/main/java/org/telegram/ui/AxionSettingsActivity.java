@@ -18,6 +18,7 @@ import java.util.ArrayList;
 public class AxionSettingsActivity extends UniversalFragment {
 
     private static final int ID_PLUGIN_MARKET = 100;
+    private static final int ID_LOGS_DIAGNOSTICS = 101;
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_HIDE_TYPING = 2;
     private static final int ID_HIDE_READ_VOICE = 3;
@@ -77,7 +78,8 @@ public class AxionSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader("Расширения и плагины"));
         items.add(UItem.asButton(ID_PLUGIN_MARKET, "🧩 Маркет плагинов Axion", AxionPluginManager.getInstalledCount() + " актив."));
-        items.add(UItem.asShadow("Устанавливайте готовые плагины и создавайте свои макросы автозамены для чатов и приватности."));
+        items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, "📋 Логи и диагностика", "Ошибки и краши"));
+        items.add(UItem.asShadow("Устанавливайте готовые плагины и создавайте свои макросы, а при любой ошибке скопируйте лог из раздела диагностики."));
 
         items.add(UItem.asHeader("Приватность и статус"));
         items.add(UItem.asCheck(ID_GHOST_MODE, "Режим призрака")
@@ -186,6 +188,9 @@ public class AxionSettingsActivity extends UniversalFragment {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == ID_PLUGIN_MARKET) {
             presentFragment(new AxionPluginMarketActivity());
+            return;
+        } else if (item.id == ID_LOGS_DIAGNOSTICS) {
+            presentFragment(new AxionLogsActivity());
             return;
         } else if (item.id == ID_GHOST_MODE) {
             AxionConfig.setGhostMode(!AxionConfig.ghostMode);
