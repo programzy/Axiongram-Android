@@ -12,6 +12,7 @@ import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.EditTextBoldCursor;
@@ -52,8 +53,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         listView.setSections();
         listView.setSectionsDrawBackground(true);
 
-        ActionBarMenu menu = actionBar.createMenu();
-        ActionBarMenuItem searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+        final ActionBarMenuItem.ActionBarMenuItemSearchListener searchListener = new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override
             public void onTextChanged(android.widget.EditText editText) {
                 searchQuery = editText.getText().toString();
@@ -69,12 +69,9 @@ public class AxionPluginMarketActivity extends UniversalFragment {
                     listView.adapter.update(true);
                 }
             }
-        });
-        searchItem.setSearchFieldHint("Поиск плагинов...");
+        };
 
-        menu.addItem(1, R.drawable.msg_add);
-
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+        final ActionBar.ActionBarMenuOnItemClick menuClick = new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
@@ -83,7 +80,25 @@ public class AxionPluginMarketActivity extends UniversalFragment {
                     showCreateOrImportDialog();
                 }
             }
-        });
+        };
+
+        if (simpleActionBar != null) {
+            SimpleActionBarMenu menu = simpleActionBar.createMenu();
+            menu.addItem(0, R.drawable.outline_header_search, getResourceProvider())
+                    .setIsSearchField(true)
+                    .setActionBarMenuItemSearchListener(searchListener)
+                    .setSearchFieldHint("Поиск плагинов...");
+            menu.addItem(1, R.drawable.msg_add, getResourceProvider());
+            simpleActionBar.setActionBarMenuOnItemClick(menuClick);
+        } else if (actionBar != null) {
+            ActionBarMenu menu = actionBar.createMenu();
+            menu.addItem(0, R.drawable.outline_header_search)
+                    .setIsSearchField(true)
+                    .setActionBarMenuItemSearchListener(searchListener)
+                    .setSearchFieldHint("Поиск плагинов...");
+            menu.addItem(1, R.drawable.msg_add);
+            actionBar.setActionBarMenuOnItemClick(menuClick);
+        }
 
         AxionPluginManager.fetchRemoteCatalogAsync(() -> {
             if (listView != null && listView.adapter != null) {
