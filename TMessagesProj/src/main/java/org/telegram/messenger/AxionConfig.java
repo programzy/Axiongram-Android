@@ -85,6 +85,10 @@ public class AxionConfig {
                 extraUsernames = preferences.getString("extraUsernames", "");
                 customApiId = preferences.getInt("customApiId", 0);
                 customApiHash = preferences.getString("customApiHash", "");
+                if (customApiId > 0 && customApiHash != null && !customApiHash.trim().isEmpty()) {
+                    BuildVars.APP_ID = customApiId;
+                    BuildVars.APP_HASH = customApiHash.trim();
+                }
                 configLoaded = true;
                 loadCache();
                 AxionPluginManager.loadPlugins();
@@ -288,6 +292,19 @@ public class AxionConfig {
     public static void setCustomUsernameEnabled(boolean value) { customUsernameEnabled = value; save("customUsernameEnabled", value); }
     public static void setCustomUsername(String value) { customUsername = value; save("customUsername", value); }
     public static void setExtraUsernames(String value) { extraUsernames = value; save("extraUsernames", value); }
+    public static void setCustomApiId(int value) {
+        customApiId = value;
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("customApiId", value).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static void setCustomApiHash(String value) {
+        customApiHash = value != null ? value.trim() : "";
+        save("customApiHash", customApiHash);
+    }
 
     public static void applyVisualUsernames(TLRPC.User user, long clientUserId) {
         loadConfig();

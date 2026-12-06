@@ -19,6 +19,7 @@ public class AxionSettingsActivity extends UniversalFragment {
 
     private static final int ID_PLUGIN_MARKET = 100;
     private static final int ID_LOGS_DIAGNOSTICS = 101;
+    private static final int ID_CUSTOM_API = 102;
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_HIDE_TYPING = 2;
     private static final int ID_HIDE_READ_VOICE = 3;
@@ -79,7 +80,10 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader("Расширения и плагины"));
         items.add(UItem.asButton(ID_PLUGIN_MARKET, "🧩 Маркет плагинов Axion", AxionPluginManager.getInstalledCount() + " актив."));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, "📋 Логи и диагностика", "Ошибки и краши"));
-        items.add(UItem.asShadow("Устанавливайте готовые плагины и создавайте свои макросы, а при любой ошибке скопируйте лог из раздела диагностики."));
+        String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
+                ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
+        items.add(UItem.asButton(ID_CUSTOM_API, "🔑 Свои API_ID и API_HASH", apiVal));
+        items.add(UItem.asShadow("Если Telegram отключает сессию (401 AUTH_KEY_UNREGISTERED), укажите свои API_ID и API_HASH с my.telegram.org — тогда вылетов сессии больше никогда не будет."));
 
         items.add(UItem.asHeader("Приватность и статус"));
         items.add(UItem.asCheck(ID_GHOST_MODE, "Режим призрака")
@@ -192,6 +196,9 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_LOGS_DIAGNOSTICS) {
             presentFragment(new AxionLogsActivity());
             return;
+        } else if (item.id == ID_CUSTOM_API) {
+            showCustomApiDialog();
+            return;
         } else if (item.id == ID_GHOST_MODE) {
             AxionConfig.setGhostMode(!AxionConfig.ghostMode);
         } else if (item.id == ID_HIDE_TYPING) {
@@ -243,6 +250,66 @@ public class AxionSettingsActivity extends UniversalFragment {
             return;
         }
         if (listView != null && listView.adapter != null) listView.adapter.update(true);
+    }
+
+    private void showCustomApiDialog() {
+        Context context = getContext();
+        if (context == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
+        builder.setTitle("🔑 Свои API_ID и API_HASH");
+
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(context);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+
+        android.widget.TextView info = new android.widget.TextView(context);
+        info.setText("Получите личные ключи на my.telegram.org/apps. Это полностью отключает серверную проверку официального клиента (401 AUTH_KEY_UNREGISTERED). После сохранения перезапустите приложение.");
+        info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider()));
+        info.setTextSize(13);
+        layout.addView(info);
+
+        final EditTextBoldCursor idInput = new EditTextBoldCursor(context);
+        idInput.setHint("API_ID (например: 12345678)");
+        idInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        if (AxionConfig.customApiId > 0) {
+            idInput.setText(String.valueOf(AxionConfig.customApiId));
+        }
+        layout.addView(idInput);
+
+        final EditTextBoldCursor hashInput = new EditTextBoldCursor(context);
+        hashInput.setHint("API_HASH (32 символа)");
+        if (AxionConfig.customApiHash != null) {
+            hashInput.setText(AxionConfig.customApiHash);
+        }
+        layout.addView(hashInput);
+
+        builder.setView(layout);
+        builder.setPositiveButton("Сохранить", (dialog, which) -> {
+            String idStr = idInput.getText().toString().trim();
+            String hashStr = hashInput.getText().toString().trim();
+            int parsedId = 0;
+            try {
+                parsedId = Integer.parseInt(idStr);
+            } catch (Exception ignored) {}
+            if (parsedId <= 0 || hashStr.length() < 16) {
+                android.widget.Toast.makeText(context, "Введите корректные API_ID и API_HASH", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            AxionConfig.setCustomApiId(parsedId);
+            AxionConfig.setCustomApiHash(hashStr);
+            org.telegram.messenger.BuildVars.APP_ID = parsedId;
+            org.telegram.messenger.BuildVars.APP_HASH = hashStr;
+            android.widget.Toast.makeText(context, "Сохранено! Перезапустите AxionGram и войдите заново.", android.widget.Toast.LENGTH_LONG).show();
+            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        });
+        builder.setNeutralButton("Сбросить", (dialog, which) -> {
+            AxionConfig.setCustomApiId(0);
+            AxionConfig.setCustomApiHash("");
+            android.widget.Toast.makeText(context, "Сброшено. Перезапустите приложение.", android.widget.Toast.LENGTH_SHORT).show();
+            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        });
+        builder.setNegativeButton("Отмена", null);
+        showDialog(builder.create());
     }
 
     private void showVisualUsernamesDialog() {
