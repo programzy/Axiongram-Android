@@ -12534,14 +12534,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     storiesVisibilityAnimator = null;
-                    if (org.telegram.messenger.AxionConfig.hideStories) {
-                        newVisibility = false;
-                    }
-                    hasStories = newVisibility;
+                    final boolean effectiveVis = !org.telegram.messenger.AxionConfig.hideStories && newVisibility;
+                    hasStories = effectiveVis;
                     if (!hasStories && !hasOnlySlefStories) {
                         dialogStoriesCell.setVisibility(View.GONE);
                     }
-                    if (!newVisibility) {
+                    if (!effectiveVis) {
                         setScrollY(0);
                         scrollAdditionalOffset = dp(DialogStoriesCell.HEIGHT_IN_DP);
                     } else {
@@ -12562,13 +12560,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             storiesVisibilityAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
             storiesVisibilityAnimator.start();
         } else {
-            if (org.telegram.messenger.AxionConfig.hideStories) {
-                newVisibility = false;
-            }
-            progressToShowStories = newVisibility ? 1f : 0;
-            hasStories = newVisibility;
+            final boolean effectiveVis = !org.telegram.messenger.AxionConfig.hideStories && newVisibility;
+            progressToShowStories = effectiveVis ? 1f : 0;
+            hasStories = effectiveVis;
             dialogStoriesCell.setVisibility((hasStories || hasOnlySlefStories) && !isInPreviewMode() ? View.VISIBLE : View.GONE);
-            if (!newVisibility) {
+            if (!effectiveVis) {
                 setScrollY(0);
             } else {
                 scrollAdditionalOffset = -dp(DialogStoriesCell.HEIGHT_IN_DP);
