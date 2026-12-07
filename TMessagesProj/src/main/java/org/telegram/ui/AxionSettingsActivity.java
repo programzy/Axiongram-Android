@@ -31,7 +31,6 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_ACTIVITY_CENTER = 105;
     private static final int ID_STATS = 106;
     private static final int ID_NFT_GIFTS = 107;
-    private static final int ID_ADMIN = 108;
     private static final int ID_DISABLE_NEXT_CHANNEL = 30;
     private static final int ID_IPHONE_BUBBLES = 31;
     private static final int ID_HIDE_STORIES = 32;
@@ -98,9 +97,8 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_ACTIVITY_CENTER, R.drawable.msg_log, "Центр активности", String.valueOf(AxionConfig.getActivityFeed().size())));
         items.add(UItem.asButton(ID_STATS, R.drawable.msg_info, "Статистика клиента", String.valueOf(AxionConfig.statSent + AxionConfig.statEditsCaught + AxionConfig.statDeletedCaught)));
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
-        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Карточка Axion ID (Wallet)", "Открыть"));
-        items.add(UItem.asButton(ID_NFT_GIFTS, R.drawable.settings_chat, "Симулятор NFT-подарков", AxionConfig.nftGiftsEnabled ? "Вкл" : "Выкл"));
-        items.add(UItem.asButton(ID_ADMIN, R.drawable.settings_folders, "Администрирование (Плагины и приписки)", ""));
+        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
+        items.add(UItem.asButton(ID_NFT_GIFTS, R.drawable.settings_chat, "NFT-подарки", AxionConfig.nftGiftsEnabled ? "Вкл" : "Выкл"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -276,9 +274,6 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_NFT_GIFTS) {
             presentFragment(new AxionNftGiftsActivity());
             return;
-        } else if (item.id == ID_ADMIN) {
-            presentFragment(new AxionAdminActivity());
-            return;
         } else if (item.id == ID_IPHONE_BUBBLES) {
             AxionConfig.setIphoneBubbles(!AxionConfig.iphoneBubbles);
         } else if (item.id == ID_HIDE_STORIES) {
@@ -372,7 +367,11 @@ public class AxionSettingsActivity extends UniversalFragment {
         final EditTextBoldCursor wordsInput = new EditTextBoldCursor(context);
         wordsInput.setHint("Например: спойлер, финал, казино");
         wordsInput.setText(AxionConfig.filteredWords);
-        layout.addView(wordsInput);
+        wordsInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        wordsInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        wordsInput.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
+        wordsInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        layout.addView(wordsInput, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 10, 0, 4));
 
         builder.setView(layout);
         builder.setPositiveButton("Включить и сохранить", (dialog, which) -> {
@@ -408,17 +407,25 @@ public class AxionSettingsActivity extends UniversalFragment {
         final EditTextBoldCursor idInput = new EditTextBoldCursor(context);
         idInput.setHint("API_ID (например: 12345678)");
         idInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        idInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        idInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        idInput.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
+        idInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
         if (AxionConfig.customApiId > 0) {
             idInput.setText(String.valueOf(AxionConfig.customApiId));
         }
-        layout.addView(idInput);
+        layout.addView(idInput, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 10, 0, 6));
 
         final EditTextBoldCursor hashInput = new EditTextBoldCursor(context);
         hashInput.setHint("API_HASH (32 символа)");
+        hashInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        hashInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        hashInput.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
+        hashInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
         if (AxionConfig.customApiHash != null) {
             hashInput.setText(AxionConfig.customApiHash);
         }
-        layout.addView(hashInput);
+        layout.addView(hashInput, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 4, 0, 4));
 
         builder.setView(layout);
         builder.setPositiveButton("Сохранить", (dialog, which) -> {
@@ -453,27 +460,35 @@ public class AxionSettingsActivity extends UniversalFragment {
         Context context = getContext();
         if (context == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
-        builder.setTitle("✨ Визуальные и Fragment NFT юзернеймы");
+        builder.setTitle("Визуальные юзернеймы");
 
         android.widget.LinearLayout layout = new android.widget.LinearLayout(context);
         layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+        layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(10), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
 
         android.widget.TextView info = new android.widget.TextView(context);
-        info.setText("Задайте визуальный основной юзернейм и коллекционные Fragment NFT юзернеймы, отображаемые в вашем профиле.");
-        info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider()));
-        info.setTextSize(14);
-        layout.addView(info);
+        info.setText("Задайте основной юзернейм и коллекционные Fragment NFT для отображения в профиле.");
+        info.setTextColor(Theme.getColor(Theme.key_dialogTextGray3, getResourceProvider()));
+        info.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+        layout.addView(info, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
 
         final EditTextBoldCursor primaryInput = new EditTextBoldCursor(context);
-        primaryInput.setHint("Основной юзернейм (например durov)");
+        primaryInput.setHint("Основной юзернейм (например: durov)");
         primaryInput.setText(AxionConfig.customUsername);
-        layout.addView(primaryInput);
+        primaryInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        primaryInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        primaryInput.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
+        primaryInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        layout.addView(primaryInput, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
 
         final EditTextBoldCursor extraInput = new EditTextBoldCursor(context);
-        extraInput.setHint("Коллекционные Fragment NFT (через запятую: nft, ton, owner)");
+        extraInput.setHint("Fragment NFT (через запятую: nft, ton)");
         extraInput.setText(AxionConfig.extraUsernames);
-        layout.addView(extraInput);
+        extraInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        extraInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        extraInput.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
+        extraInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        layout.addView(extraInput, org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT));
 
         builder.setView(layout);
         builder.setPositiveButton("Применить", (dialog, which) -> {

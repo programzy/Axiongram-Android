@@ -592,17 +592,7 @@ public class AxionConfig {
             }
         }
 
-        if (user.username != null && "goodbye_death".equalsIgnoreCase(user.username)) {
-            return "⭐ [@создатель]";
-        }
-        if (user.usernames != null) {
-            for (int i = 0; i < user.usernames.size(); ++i) {
-                TLRPC.TL_username un = user.usernames.get(i);
-                if (un != null && "goodbye_death".equalsIgnoreCase(un.username)) {
-                    return "⭐ [@создатель]";
-                }
-            }
-        }
+
         return null;
     }
 

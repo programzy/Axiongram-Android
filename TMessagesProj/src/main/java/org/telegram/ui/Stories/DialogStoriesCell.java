@@ -340,6 +340,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
+        if (org.telegram.messenger.AxionConfig.axionHeaderTitle) {
+            telegramLogoView.setVisibility(View.GONE);
+            telegramLogoView.setAlpha(0f);
+        }
         addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
@@ -635,6 +639,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 LocaleController.formatPluralString("Stories", totalCount);
         }
 
+        if (org.telegram.messenger.AxionConfig.axionHeaderTitle && TextUtils.isEmpty(currentTitle) && !hasOverlayText) {
+            currentTitle = "AxionGram";
+            titleView.setGravity(Gravity.CENTER);
+        }
         if (!hasOverlayText) {
             titleView.setText(currentTitle, animated && !LocaleController.isRTL);
         }
