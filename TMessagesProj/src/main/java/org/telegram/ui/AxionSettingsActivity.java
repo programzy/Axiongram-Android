@@ -29,7 +29,13 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_FOCUS_MODE = 28;
     private static final int ID_WORD_FILTER = 29;
     private static final int ID_ACTIVITY_CENTER = 105;
+    private static final int ID_STATS = 106;
+    private static final int ID_NFT_GIFTS = 107;
+    private static final int ID_ADMIN = 108;
     private static final int ID_DISABLE_NEXT_CHANNEL = 30;
+    private static final int ID_IPHONE_BUBBLES = 31;
+    private static final int ID_HIDE_STORIES = 32;
+    private static final int ID_AXION_HEADER = 33;
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_HIDE_TYPING = 2;
     private static final int ID_HIDE_READ_VOICE = 3;
@@ -90,8 +96,11 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asHeader("Разделы Axion"));
         items.add(UItem.asButton(ID_PLUGIN_MARKET, R.drawable.msg_add, "Маркет плагинов", AxionPluginManager.getInstalledCount() + " актив."));
         items.add(UItem.asButton(ID_ACTIVITY_CENTER, R.drawable.msg_log, "Центр активности", String.valueOf(AxionConfig.getActivityFeed().size())));
+        items.add(UItem.asButton(ID_STATS, R.drawable.msg_info, "Статистика клиента", String.valueOf(AxionConfig.statSent + AxionConfig.statEditsCaught + AxionConfig.statDeletedCaught)));
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
-        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Axion Digital ID (Визитка)", "Открыть"));
+        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Карточка Axion ID (Wallet)", "Открыть"));
+        items.add(UItem.asButton(ID_NFT_GIFTS, R.drawable.settings_chat, "Симулятор NFT-подарков", AxionConfig.nftGiftsEnabled ? "Вкл" : "Выкл"));
+        items.add(UItem.asButton(ID_ADMIN, R.drawable.settings_folders, "Администрирование (Плагины и приписки)", ""));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -215,9 +224,21 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow("Активирует премиум-статус клиента: звезда в профиле, кастомные эмодзи и реакции, расшифровка голосовых (Speech-to-Text), удвоенные лимиты чатов и папок, эксклюзивные иконки приложения."));
 
         items.add(UItem.asHeader("Кастомизация профиля и экран"));
-        items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный набор текста и 90/120 FPS")
+        items.add(UItem.asCheck(ID_IPHONE_BUBBLES, "Стильные пузыри как на iPhone (20dp)")
+                .setChecked(AxionConfig.iphoneBubbles));
+        items.add(UItem.asShadow("Делает углы пузырей сообщений плавными и закруглёнными в стиле iOS."));
+
+        items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)")
+                .setChecked(AxionConfig.hideStories));
+        items.add(UItem.asShadow("Полностью убирает панель историй над списком чатов."));
+
+        items.add(UItem.asCheck(ID_AXION_HEADER, "Заголовок «AxionGram» вместо Telegram")
+                .setChecked(AxionConfig.axionHeaderTitle));
+        items.add(UItem.asShadow("Отображает название AxionGram по центру верхней панели на главном экране."));
+
+        items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста")
                 .setChecked(AxionConfig.smoothTyping));
-        items.add(UItem.asShadow("Включает принудительную повышенную частоту обновления экрана при наборе текста."));
+        items.add(UItem.asShadow("Включает плавное скольжение курсора при вводе текста (как в iOS / AyuGram)."));
 
         String unVal = AxionConfig.customUsernameEnabled ?
             (AxionConfig.customUsername.isEmpty() ? "Вкл" : ("@" + AxionConfig.customUsername)) : "Выкл";
@@ -249,6 +270,21 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_ACTIVITY_CENTER) {
             presentFragment(new AxionActivityCenterActivity());
             return;
+        } else if (item.id == ID_STATS) {
+            presentFragment(new AxionStatsActivity());
+            return;
+        } else if (item.id == ID_NFT_GIFTS) {
+            presentFragment(new AxionNftGiftsActivity());
+            return;
+        } else if (item.id == ID_ADMIN) {
+            presentFragment(new AxionAdminActivity());
+            return;
+        } else if (item.id == ID_IPHONE_BUBBLES) {
+            AxionConfig.setIphoneBubbles(!AxionConfig.iphoneBubbles);
+        } else if (item.id == ID_HIDE_STORIES) {
+            AxionConfig.setHideStories(!AxionConfig.hideStories);
+        } else if (item.id == ID_AXION_HEADER) {
+            AxionConfig.setAxionHeaderTitle(!AxionConfig.axionHeaderTitle);
         } else if (item.id == ID_DISABLE_NEXT_CHANNEL) {
             AxionConfig.setDisableNextChannel(!AxionConfig.disableNextChannel);
         } else if (item.id == ID_QUICK_COMMANDS) {

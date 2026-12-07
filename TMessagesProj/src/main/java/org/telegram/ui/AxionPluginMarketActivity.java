@@ -1,9 +1,9 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AxionPluginManager;
 import org.telegram.messenger.LocaleController;
@@ -16,6 +16,7 @@ import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -130,7 +131,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         visiblePlugins.addAll(AxionPluginManager.getPlugins(currentCategory, searchQuery));
 
         items.add(UItem.asButton(ID_CATEGORY_PICKER, R.drawable.settings_folders, "Категория", currentCategory + " (" + visiblePlugins.size() + ")"));
-        items.add(UItem.asButton(ID_CREATE_CUSTOM, R.drawable.msg_add, "Создать или импортировать плагин", "JSON / Макрос"));
+        items.add(UItem.asButton(ID_CREATE_CUSTOM, R.drawable.msg_add, "Создать или импортировать плагин", "Конструктор"));
         items.add(UItem.asButton(ID_REFRESH_CATALOG, R.drawable.msg_info, "Обновить каталог сообщества"));
         items.add(UItem.asShadow("Здесь отображаются плагины сообщества и ваши собственные макросы. Все базовые функции клиента находятся в Настройках Axion."));
 
@@ -228,61 +229,19 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
         builder.setTitle("Новый плагин");
         String[] options = new String[] {
-                "Создать свой макрос-плагин",
+                "Открыть конструктор плагина",
                 "Импортировать из JSON"
         };
         builder.setItems(options, (d, which) -> {
             if (which == 0) {
-                showCreateMacroDialog();
+                presentFragment(new AxionCreatePluginActivity(() -> {
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    BulletinFactory.of(AxionPluginMarketActivity.this).createSimpleBulletin(R.raw.contact_check, "Плагин создан").show();
+                }));
             } else {
                 showImportJsonDialog();
             }
         });
-        showDialog(builder.create());
-    }
-
-    private void showCreateMacroDialog() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
-        builder.setTitle("Создать макрос-плагин");
-
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
-
-        TextView info = new TextView(context);
-        info.setText("При отправке сообщения указанный триггер будет автоматически заменяться на ваш текст.");
-        info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider()));
-        info.setTextSize(13);
-        layout.addView(info);
-
-        final EditTextBoldCursor nameInput = new EditTextBoldCursor(context);
-        nameInput.setHint("Название (например: Моя подпись)");
-        layout.addView(nameInput);
-
-        final EditTextBoldCursor patternInput = new EditTextBoldCursor(context);
-        patternInput.setHint("Триггер (например: /sig)");
-        layout.addView(patternInput);
-
-        final EditTextBoldCursor replaceInput = new EditTextBoldCursor(context);
-        replaceInput.setHint("Замена (например: С уважением, Axion)");
-        layout.addView(replaceInput);
-
-        builder.setView(layout);
-        builder.setPositiveButton("Создать", (d, w) -> {
-            String name = nameInput.getText().toString().trim();
-            String pattern = patternInput.getText().toString();
-            String replacement = replaceInput.getText().toString();
-            if (name.isEmpty() || pattern.isEmpty()) {
-                BulletinFactory.of(this).createErrorBulletin("Укажите название и триггер").show();
-                return;
-            }
-            AxionPluginManager.addCustomPlugin(name, pattern, replacement, null);
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Плагин «" + name + "» создан").show();
-            if (listView != null && listView.adapter != null) listView.adapter.update(true);
-        });
-        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
     }
 
@@ -298,7 +257,10 @@ public class AxionPluginMarketActivity extends UniversalFragment {
 
         final EditTextBoldCursor jsonInput = new EditTextBoldCursor(context);
         jsonInput.setHint("{\"name\":\"Test\",\"pattern\":\"/hi\",\"replacement\":\"Привет!\"}");
-        layout.addView(jsonInput);
+        jsonInput.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        jsonInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        jsonInput.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        layout.addView(jsonInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         builder.setView(layout);
         builder.setPositiveButton("Импортировать", (d, w) -> {

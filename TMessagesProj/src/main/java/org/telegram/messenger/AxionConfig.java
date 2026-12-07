@@ -48,6 +48,17 @@ public class AxionConfig {
     public static boolean wordFilterEnabled = false;
     public static String filteredWords = "";
     public static boolean disableNextChannel = false;
+    public static boolean iphoneBubbles = false;
+    public static boolean hideStories = false;
+    public static boolean axionHeaderTitle = true;
+    public static boolean nftGiftsEnabled = false;
+    public static String nftGiftsList = "🐸 Plush Pepe #777";
+
+    public static int statSent = 0;
+    public static int statDeletedCaught = 0;
+    public static int statEditsCaught = 0;
+    public static int statAdsBlocked = 0;
+    public static int statFilteredWords = 0;
 
     public static boolean customUsernameEnabled = false;
     public static String customUsername = "";
@@ -97,6 +108,20 @@ public class AxionConfig {
                 wordFilterEnabled = preferences.getBoolean("wordFilterEnabled", false);
                 filteredWords = preferences.getString("filteredWords", "");
                 disableNextChannel = preferences.getBoolean("disableNextChannel", false);
+                iphoneBubbles = preferences.getBoolean("iphoneBubbles", false);
+                hideStories = preferences.getBoolean("hideStories", false);
+                axionHeaderTitle = preferences.getBoolean("axionHeaderTitle", true);
+                nftGiftsEnabled = preferences.getBoolean("nftGiftsEnabled", false);
+                nftGiftsList = preferences.getString("nftGiftsList", "🐸 Plush Pepe #777");
+                SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
+                statSent = stats.getInt("sent", 0);
+                statDeletedCaught = stats.getInt("deleted", 0);
+                statEditsCaught = stats.getInt("edits", 0);
+                statAdsBlocked = stats.getInt("ads", 0);
+                statFilteredWords = stats.getInt("filtered", 0);
+                if (iphoneBubbles) {
+                    SharedConfig.bubbleRadius = 20;
+                }
 
                 customUsernameEnabled = preferences.getBoolean("customUsernameEnabled", false);
                 customUsername = preferences.getString("customUsername", "");
@@ -146,6 +171,71 @@ public class AxionConfig {
     public static void setWordFilterEnabled(boolean value) { wordFilterEnabled = value; save("wordFilterEnabled", value); }
     public static void setFilteredWords(String value) { filteredWords = value != null ? value : ""; save("filteredWords", filteredWords); }
     public static void setDisableNextChannel(boolean value) { disableNextChannel = value; save("disableNextChannel", value); }
+    public static void setIphoneBubbles(boolean value) {
+        iphoneBubbles = value;
+        save("iphoneBubbles", value);
+        SharedConfig.bubbleRadius = value ? 20 : 17;
+    }
+    public static void setHideStories(boolean value) { hideStories = value; save("hideStories", value); }
+    public static void setAxionHeaderTitle(boolean value) { axionHeaderTitle = value; save("axionHeaderTitle", value); }
+    public static void setNftGiftsEnabled(boolean value) { nftGiftsEnabled = value; save("nftGiftsEnabled", value); }
+    public static void setNftGiftsList(String value) { nftGiftsList = value != null ? value : ""; save("nftGiftsList", nftGiftsList); }
+
+    public static void toggleNftGift(String gift) {
+        if (gift == null || gift.trim().isEmpty()) return;
+        ArrayList<String> current = new ArrayList<>();
+        if (nftGiftsList != null && !nftGiftsList.trim().isEmpty()) {
+            for (String g : nftGiftsList.split(",")) {
+                String c = g.trim();
+                if (!c.isEmpty()) current.add(c);
+            }
+        }
+        if (current.contains(gift)) {
+            current.remove(gift);
+        } else {
+            current.add(gift);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < current.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(current.get(i));
+        }
+        setNftGiftsList(sb.toString());
+    }
+
+    public static void incStat(String key) {
+        try {
+            if ("sent".equals(key)) statSent++;
+            else if ("deleted".equals(key)) statDeletedCaught++;
+            else if ("edits".equals(key)) statEditsCaught++;
+            else if ("ads".equals(key)) statAdsBlocked++;
+            else if ("filtered".equals(key)) statFilteredWords++;
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE)
+                        .edit()
+                        .putInt("sent", statSent)
+                        .putInt("deleted", statDeletedCaught)
+                        .putInt("edits", statEditsCaught)
+                        .putInt("ads", statAdsBlocked)
+                        .putInt("filtered", statFilteredWords)
+                        .apply();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void resetStats() {
+        statSent = 0;
+        statDeletedCaught = 0;
+        statEditsCaught = 0;
+        statAdsBlocked = 0;
+        statFilteredWords = 0;
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE)
+                        .edit().clear().apply();
+            }
+        } catch (Throwable ignored) {}
+    }
 
     public static synchronized ArrayList<String> getActivityFeed() {
         loadCache();
@@ -313,6 +403,7 @@ public class AxionConfig {
             list.remove(0);
         }
         list.add(new MessageEditRecord(text, date));
+        incStat("edits");
         saveCacheAsync();
     }
 
@@ -351,6 +442,7 @@ public class AxionConfig {
                 String oldest = deletedMessageOrder.removeFirst();
                 deletedMessageKeys.remove(oldest);
             }
+            incStat("deleted");
             saveCacheAsync();
         }
     }
@@ -381,6 +473,9 @@ public class AxionConfig {
             if (!clean.isEmpty()) {
                 res = res.replaceAll("(?iu)" + java.util.regex.Pattern.quote(clean), "[скрыто]");
             }
+        }
+        if (!res.equals(text)) {
+            incStat("filtered");
         }
         return res;
     }

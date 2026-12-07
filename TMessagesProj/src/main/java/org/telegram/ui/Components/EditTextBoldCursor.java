@@ -1108,8 +1108,39 @@ public class EditTextBoldCursor extends EditTextEffects {
         }*/
     }
 
+    private float smoothCursorX = -1f;
+    private float smoothCursorTop = -1f;
+    private float smoothCursorBottom = -1f;
+    private int targetCursorLeft = 0;
+    private int targetCursorTop = 0;
+    private int targetCursorWidth = 0;
+    private int targetCursorBottom = 0;
+
     protected void drawCursor(Canvas canvas, GradientDrawable drawable) {
         if (drawable != null) {
+            if (org.telegram.messenger.AxionConfig.smoothTyping && targetCursorWidth > 0) {
+                if (smoothCursorX < 0) {
+                    smoothCursorX = targetCursorLeft;
+                    smoothCursorTop = targetCursorTop;
+                    smoothCursorBottom = targetCursorBottom;
+                } else {
+                    float dx = targetCursorLeft - smoothCursorX;
+                    float dt = targetCursorTop - smoothCursorTop;
+                    float db = targetCursorBottom - smoothCursorBottom;
+                    if (Math.abs(dx) > 0.5f || Math.abs(dt) > 0.5f || Math.abs(db) > 0.5f) {
+                        smoothCursorX += dx * 0.35f;
+                        smoothCursorTop += dt * 0.35f;
+                        smoothCursorBottom += db * 0.35f;
+                        invalidate();
+                    } else {
+                        smoothCursorX = targetCursorLeft;
+                        smoothCursorTop = targetCursorTop;
+                        smoothCursorBottom = targetCursorBottom;
+                    }
+                }
+                int l = Math.round(smoothCursorX);
+                drawable.setBounds(l, Math.round(smoothCursorTop), l + targetCursorWidth, Math.round(smoothCursorBottom));
+            }
             drawable.draw(canvas);
         }
     }
@@ -1162,7 +1193,11 @@ public class EditTextBoldCursor extends EditTextEffects {
     private void updateCursorPosition(int top, int bottom, float horizontal) {
         final int left = clampHorizontalPosition(gradientDrawable, horizontal);
         final int width = dp(cursorWidth);
-        gradientDrawable.setBounds(left, top - mTempRect.top, left + width, bottom + mTempRect.bottom);
+        targetCursorLeft = left;
+        targetCursorTop = top - mTempRect.top;
+        targetCursorWidth = width;
+        targetCursorBottom = bottom + mTempRect.bottom;
+        gradientDrawable.setBounds(left, targetCursorTop, left + width, targetCursorBottom);
     }
 
     @Override

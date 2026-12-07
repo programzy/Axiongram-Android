@@ -3,6 +3,7 @@ package org.telegram.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.LinearLayout;
 import org.telegram.messenger.AndroidUtilities;
@@ -10,9 +11,13 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AxionConfig;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.SimpleActionBarMenu;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -37,6 +42,21 @@ public class AxionNotesActivity extends UniversalFragment {
         fragmentView = super.createView(context);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+
+        if (simpleActionBar != null) {
+            SimpleActionBarMenu menu = simpleActionBar.createMenu();
+            menu.addItem(1, R.drawable.msg_add, getResourceProvider());
+            simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+                @Override
+                public void onItemClick(int id) {
+                    if (id == -1) {
+                        finishFragment();
+                    } else if (id == 1) {
+                        showAddNoteDialog();
+                    }
+                }
+            });
+        }
         return fragmentView;
     }
 
@@ -63,7 +83,7 @@ public class AxionNotesActivity extends UniversalFragment {
 
         items.add(UItem.asHeader("Сохранённые записи (" + notes.size() + ")"));
         if (notes.isEmpty()) {
-            items.add(UItem.asShadow("Список пуст. Добавьте заметку или сохраните сообщение из чата."));
+            items.add(UItem.asShadow("Список пуст. Нажмите «Новая секретная заметка» или + в правом верхнем углу."));
             return;
         }
         for (int i = 0; i < notes.size(); i++) {
@@ -97,7 +117,12 @@ public class AxionNotesActivity extends UniversalFragment {
 
         final EditTextBoldCursor input = new EditTextBoldCursor(context);
         input.setHint("Введите текст заметки...");
-        layout.addView(input);
+        input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        input.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        input.setSingleLine(false);
+        input.setMinLines(2);
+        layout.addView(input, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         builder.setView(layout);
         builder.setPositiveButton("Сохранить", (d, w) -> {

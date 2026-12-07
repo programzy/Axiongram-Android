@@ -24226,6 +24226,18 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             int loadIndex = did == dialog_id ? 0 : 1;
+            if (org.telegram.messenger.AxionConfig.saveEditHistory && messageObjects != null) {
+                for (int i = 0; i < messageObjects.size(); i++) {
+                    MessageObject newObj = messageObjects.get(i);
+                    if (newObj == null || newObj.messageOwner == null) continue;
+                    MessageObject oldObj = messagesDict[loadIndex].get(newObj.getId());
+                    if (oldObj != null && oldObj.messageOwner != null && oldObj.messageOwner.message != null
+                            && !oldObj.messageOwner.message.equals(newObj.messageOwner.message)) {
+                        org.telegram.messenger.AxionConfig.addEditHistory(did, newObj.getId(), oldObj.messageOwner.message,
+                                oldObj.messageOwner.edit_date != 0 ? oldObj.messageOwner.edit_date : oldObj.messageOwner.date);
+                    }
+                }
+            }
             doOnIdle(() -> {
                 replaceMessageObjects(messageObjects, loadIndex, false);
             });
