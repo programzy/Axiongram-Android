@@ -45,7 +45,7 @@ public class AxionLogsActivity extends BaseFragment {
                 } else if (id == 2) {
                     AxionLogger.clearLogs();
                     refreshLogs();
-                    BulletinFactory.of(AxionLogsActivity.this).createSimpleBulletin(R.drawable.msg_delete, "Логи очищены").show();
+                    BulletinFactory.of(AxionLogsActivity.this).createSimpleBulletin(R.raw.chats_infotip, "Логи очищены").show();
                 }
             }
         });
@@ -59,7 +59,7 @@ public class AxionLogsActivity extends BaseFragment {
         buttonsBar.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
 
         TextView copyBtn = new TextView(context);
-        copyBtn.setText("📋 Скопировать логи");
+        copyBtn.setText("Скопировать логи");
         copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         copyBtn.setTypeface(Typeface.DEFAULT_BOLD);
         copyBtn.setTextColor(0xFFFFFFFF);
@@ -70,7 +70,7 @@ public class AxionLogsActivity extends BaseFragment {
         buttonsBar.addView(copyBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 6, 0));
 
         TextView refreshBtn = new TextView(context);
-        refreshBtn.setText("🔄 Обновить");
+        refreshBtn.setText("Обновить");
         refreshBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         refreshBtn.setTypeface(Typeface.DEFAULT_BOLD);
         refreshBtn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));

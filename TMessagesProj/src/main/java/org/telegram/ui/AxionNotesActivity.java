@@ -58,8 +58,8 @@ public class AxionNotesActivity extends UniversalFragment {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         notes = AxionConfig.getNotes();
-        items.add(UItem.asButton(ID_ADD_NOTE, "➕ Новая секретная заметка", ""));
-        items.add(UItem.asShadow("Личные заметки и сохранённые сообщения (Pinboard). Хранятся локально на вашем устройстве. Вы также можете сохранять сюда любое сообщение из чата через меню «В заметки»."));
+        items.add(UItem.asButton(ID_ADD_NOTE, R.drawable.msg_add, "Новая секретная заметка"));
+        items.add(UItem.asShadow("Личные заметки и сохранённые сообщения (Pinboard). Хранятся локально на устройстве. Вы можете сохранять сюда любое сообщение из чата через пункт меню «В заметки Axion»."));
 
         items.add(UItem.asHeader("Сохранённые записи (" + notes.size() + ")"));
         if (notes.isEmpty()) {
@@ -69,7 +69,7 @@ public class AxionNotesActivity extends UniversalFragment {
         for (int i = 0; i < notes.size(); i++) {
             String text = notes.get(i);
             String preview = text.length() > 60 ? (text.substring(0, 57) + "...") : text;
-            items.add(UItem.asButton(ID_NOTE_BASE + i, "📌 " + preview, ""));
+            items.add(UItem.asButton(ID_NOTE_BASE + i, R.drawable.msg_pin, preview));
         }
     }
 
@@ -89,7 +89,7 @@ public class AxionNotesActivity extends UniversalFragment {
         Context context = getParentActivity();
         if (context == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
-        builder.setTitle("📝 Новая заметка");
+        builder.setTitle("Новая заметка");
 
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -105,7 +105,7 @@ public class AxionNotesActivity extends UniversalFragment {
             if (!t.isEmpty()) {
                 AxionConfig.addNote(t);
                 if (listView != null && listView.adapter != null) listView.adapter.update(true);
-                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Заметка сохранена").show();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Заметка сохранена").show();
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
@@ -116,7 +116,7 @@ public class AxionNotesActivity extends UniversalFragment {
         Context context = getParentActivity();
         if (context == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
-        builder.setTitle("📌 Заметка #" + (index + 1));
+        builder.setTitle("Заметка #" + (index + 1));
         builder.setMessage(text);
         builder.setPositiveButton("Копировать", (d, w) -> {
             try {
@@ -130,7 +130,7 @@ public class AxionNotesActivity extends UniversalFragment {
         builder.setNeutralButton("Удалить", (d, w) -> {
             AxionConfig.deleteNote(index);
             if (listView != null && listView.adapter != null) listView.adapter.update(true);
-            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, "Заметка удалена").show();
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, "Заметка удалена").show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
         showDialog(builder.create());

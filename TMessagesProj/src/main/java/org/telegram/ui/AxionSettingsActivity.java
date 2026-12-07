@@ -28,6 +28,8 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_LIVE_TRANSLATE = 27;
     private static final int ID_FOCUS_MODE = 28;
     private static final int ID_WORD_FILTER = 29;
+    private static final int ID_ACTIVITY_CENTER = 105;
+    private static final int ID_DISABLE_NEXT_CHANNEL = 30;
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_HIDE_TYPING = 2;
     private static final int ID_HIDE_READ_VOICE = 3;
@@ -85,14 +87,15 @@ public class AxionSettingsActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         AxionConfig.loadConfig();
 
-        items.add(UItem.asHeader("Расширения и плагины"));
-        items.add(UItem.asButton(ID_PLUGIN_MARKET, "🧩 Маркет плагинов Axion", AxionPluginManager.getInstalledCount() + " актив."));
-        items.add(UItem.asButton(ID_NOTES, "📝 Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
-        items.add(UItem.asButton(ID_DIGITAL_ID, "🪪 Axion Digital ID (Визитка)", "Открыть"));
-        items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, "📋 Логи и диагностика", "Ошибки и краши"));
+        items.add(UItem.asHeader("Разделы Axion"));
+        items.add(UItem.asButton(ID_PLUGIN_MARKET, R.drawable.msg_add, "Маркет плагинов", AxionPluginManager.getInstalledCount() + " актив."));
+        items.add(UItem.asButton(ID_ACTIVITY_CENTER, R.drawable.msg_log, "Центр активности", String.valueOf(AxionConfig.getActivityFeed().size())));
+        items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
+        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Axion Digital ID (Визитка)", "Открыть"));
+        items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
-        items.add(UItem.asButton(ID_CUSTOM_API, "🔑 Свои API_ID и API_HASH", apiVal));
+        items.add(UItem.asButton(ID_CUSTOM_API, R.drawable.settings_privacy, "Свои API_ID и API_HASH", apiVal));
         items.add(UItem.asShadow("Если Telegram отключает сессию (401 AUTH_KEY_UNREGISTERED), укажите свои API_ID и API_HASH с my.telegram.org — тогда вылетов сессии больше никогда не будет."));
 
         items.add(UItem.asHeader("Умные инструменты и текст"));
@@ -185,6 +188,10 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .setChecked(AxionConfig.confirmCall));
         items.add(UItem.asShadow("Показывает диалог подтверждения перед началом голосового или видеозвонка."));
 
+        items.add(UItem.asCheck(ID_DISABLE_NEXT_CHANNEL, "Отключить переход на следующий канал")
+                .setChecked(AxionConfig.disableNextChannel));
+        items.add(UItem.asShadow("Убирает переключение на следующий канал при прокрутке в самом низу ленты."));
+
         items.add(UItem.asHeader("Защита контента и интерфейс"));
         items.add(UItem.asCheck(ID_ALLOW_SAVE_RESTRICTED, "Разрешить скриншоты и сохранение")
                 .setChecked(AxionConfig.allowSaveRestricted));
@@ -239,6 +246,11 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_DIGITAL_ID) {
             presentFragment(new AxionDigitalIdActivity());
             return;
+        } else if (item.id == ID_ACTIVITY_CENTER) {
+            presentFragment(new AxionActivityCenterActivity());
+            return;
+        } else if (item.id == ID_DISABLE_NEXT_CHANNEL) {
+            AxionConfig.setDisableNextChannel(!AxionConfig.disableNextChannel);
         } else if (item.id == ID_QUICK_COMMANDS) {
             AxionConfig.setQuickCommands(!AxionConfig.quickCommands);
         } else if (item.id == ID_UTM_CLEANER) {

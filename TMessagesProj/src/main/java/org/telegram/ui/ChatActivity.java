@@ -11714,6 +11714,10 @@ public class ChatActivity extends BaseFragment implements
 
     private ArrayList<TLRPC.Chat> nextChannels;
     public void setNextChannels(ArrayList<TLRPC.Chat> channels) {
+        if (org.telegram.messenger.AxionConfig.disableNextChannel) {
+            nextChannels = null;
+            return;
+        }
         nextChannels = channels;
     }
 
@@ -34137,7 +34141,7 @@ public class ChatActivity extends BaseFragment implements
                 chatAdapter.notifyDataSetChanged();
             }
             updateVisibleRows();
-            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_edit, "Текст сообщения изменен локально").show();
+            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, "Текст сообщения изменён локально").show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
@@ -34148,7 +34152,7 @@ public class ChatActivity extends BaseFragment implements
         CharSequence srcSeq = msg.caption != null ? msg.caption : msg.messageText;
         final String src = srcSeq != null ? srcSeq.toString().trim() : "";
         if (src.isEmpty()) return;
-        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_info, "Перевод...").show();
+        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.chats_infotip, "Перевод...").show();
         Utilities.globalQueue.postRunnable(() -> {
             String translated = null;
             try {
@@ -34998,7 +35002,7 @@ public class ChatActivity extends BaseFragment implements
                     delIds.add(selectedObject.getId());
                     long chId = currentChat != null && ChatObject.isChannel(currentChat) ? currentChat.id : 0L;
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.messagesDeleted, delIds, chId, chatMode == MODE_SCHEDULED);
-                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_delete, "Сообщение скрыто локально").show();
+                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.chats_infotip, "Сообщение скрыто локально").show();
                 }
                 selectedObject = null;
                 selectedObjectGroup = null;
@@ -35028,7 +35032,7 @@ public class ChatActivity extends BaseFragment implements
                     CharSequence noteSeq = selectedObject.caption != null ? selectedObject.caption : selectedObject.messageText;
                     if (noteSeq != null && noteSeq.length() > 0) {
                         org.telegram.messenger.AxionConfig.addNote(noteSeq.toString());
-                        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_info, "Сохранено в Заметки Axion").show();
+                        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, "Сохранено в Заметки Axion").show();
                     }
                 }
                 selectedObject = null;

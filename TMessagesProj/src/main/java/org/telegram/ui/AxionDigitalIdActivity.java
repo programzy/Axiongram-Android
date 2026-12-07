@@ -3,127 +3,113 @@ package org.telegram.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.graphics.Typeface;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AxionConfig;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.BaseFragment;
-import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalFragment;
+import java.util.ArrayList;
 
-public class AxionDigitalIdActivity extends BaseFragment {
+public class AxionDigitalIdActivity extends UniversalFragment {
+
+    private static final int ID_COPY_ID = 1;
+    private static final int ID_COPY_LINK = 2;
+    private static final int ID_COPY_CARD = 3;
+
+    @Override
+    protected boolean useSimpleActionBar() {
+        return true;
+    }
 
     @Override
     public View createView(Context context) {
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle("Axion Digital ID");
-        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-            @Override
-            public void onItemClick(int id) {
-                if (id == -1) finishFragment();
-            }
-        });
+        setHasOwnBackground(true);
+        fragmentView = super.createView(context);
+        listView.setSections();
+        listView.setSectionsDrawBackground(true);
+        return fragmentView;
+    }
 
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
-        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(24), AndroidUtilities.dp(20), AndroidUtilities.dp(24));
+    @Override
+    protected RecyclerListView getListViewForSimpleGlass() {
+        return listView;
+    }
 
+    @Override
+    public boolean isSupportEdgeToEdge() {
+        return true;
+    }
+
+    @Override
+    protected CharSequence getTitle() {
+        return "Axion Digital ID";
+    }
+
+    @Override
+    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
-        String name = user != null ? UserObject.getUserName(user) : "Axion User";
         long uid = UserConfig.getInstance(currentAccount).getClientUserId();
+        String name = user != null ? UserObject.getUserName(user) : "Axion User";
         String username = (AxionConfig.customUsernameEnabled && !AxionConfig.customUsername.isEmpty())
                 ? AxionConfig.customUsername : (user != null ? user.username : "");
 
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(22));
-        card.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), Theme.getColor(Theme.key_windowBackgroundWhite)));
+        if (user != null) {
+            items.add(UItem.asProfileCell(user));
+        }
 
-        TextView badge = new TextView(context);
-        badge.setText("AXION DIGITAL ID");
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setTextColor(0xFF00B4FF);
-        card.addView(badge);
-
-        TextView nameTv = new TextView(context);
-        nameTv.setText(name + (AxionConfig.localPremium ? " ⭐" : ""));
-        nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
-        nameTv.setTypeface(Typeface.DEFAULT_BOLD);
-        nameTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-        nameTv.setPadding(0, AndroidUtilities.dp(10), 0, AndroidUtilities.dp(4));
-        card.addView(nameTv);
-
-        TextView idTv = new TextView(context);
-        idTv.setText("Telegram ID: " + uid);
-        idTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        idTv.setTypeface(Typeface.MONOSPACE);
-        idTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText3));
-        card.addView(idTv);
-
+        items.add(UItem.asHeader("Цифровая визитка"));
+        items.add(UItem.asButton(ID_COPY_ID, R.drawable.settings_account, "Telegram ID", String.valueOf(uid)));
         if (username != null && !username.isEmpty()) {
-            TextView unTv = new TextView(context);
-            unTv.setText("Ссылка: https://t.me/" + username);
-            unTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            unTv.setTextColor(0xFF00B4FF);
-            unTv.setPadding(0, AndroidUtilities.dp(6), 0, 0);
-            card.addView(unTv);
+            items.add(UItem.asButton(ID_COPY_LINK, R.drawable.msg_info, "Ссылка профиля", "t.me/" + username));
         }
-
         if (AxionConfig.customUsernameEnabled && AxionConfig.extraUsernames != null && !AxionConfig.extraUsernames.isEmpty()) {
-            TextView nftTv = new TextView(context);
-            nftTv.setText("Fragment NFT: " + AxionConfig.extraUsernames);
-            nftTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            nftTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText3));
-            nftTv.setPadding(0, AndroidUtilities.dp(4), 0, 0);
-            card.addView(nftTv);
+            items.add(UItem.asButton(ID_COPY_CARD, R.drawable.settings_chat, "Fragment NFT", AxionConfig.extraUsernames));
         }
+        items.add(UItem.asButton(ID_COPY_CARD, R.drawable.msg_copy, "Скопировать визитку целиком"));
+        items.add(UItem.asShadow("Axion — Your communication. Your rules.\nНажмите на любой пункт, чтобы скопировать данные визитки."));
+    }
 
-        TextView sloganTv = new TextView(context);
-        sloganTv.setText("Your communication. Your rules.");
-        sloganTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        sloganTv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4));
-        sloganTv.setPadding(0, AndroidUtilities.dp(16), 0, 0);
-        card.addView(sloganTv);
+    @Override
+    protected void onClick(UItem item, View view, int position, float x, float y) {
+        TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
+        long uid = UserConfig.getInstance(currentAccount).getClientUserId();
+        String name = user != null ? UserObject.getUserName(user) : "Axion User";
+        String username = (AxionConfig.customUsernameEnabled && !AxionConfig.customUsername.isEmpty())
+                ? AxionConfig.customUsername : (user != null ? user.username : "");
 
-        root.addView(card, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        final String shareText = "Axion Digital ID\n" + name + "\nID: " + uid +
-                (username != null && !username.isEmpty() ? ("\nhttps://t.me/" + username) : "");
-
-        TextView copyBtn = new TextView(context);
-        copyBtn.setText("📋 Скопировать визитку");
-        copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        copyBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        copyBtn.setTextColor(0xFFFFFFFF);
-        copyBtn.setGravity(Gravity.CENTER);
-        copyBtn.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(13), AndroidUtilities.dp(16), AndroidUtilities.dp(13));
-        copyBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(12), 0xFF0099FF));
-        copyBtn.setOnClickListener(v -> {
+        String toCopy = null;
+        String label = "Скопировано";
+        if (item.id == ID_COPY_ID) {
+            toCopy = String.valueOf(uid);
+            label = "ID скопирован";
+        } else if (item.id == ID_COPY_LINK && username != null && !username.isEmpty()) {
+            toCopy = "https://t.me/" + username;
+            label = "Ссылка скопирована";
+        } else if (item.id == ID_COPY_CARD) {
+            toCopy = "Axion Digital ID\n" + name + "\nID: " + uid +
+                    (username != null && !username.isEmpty() ? ("\nhttps://t.me/" + username) : "");
+            label = "Визитка скопирована";
+        }
+        if (toCopy != null) {
             try {
                 ClipboardManager cm = (ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("axion_digital_id", shareText));
-                    BulletinFactory.of(AxionDigitalIdActivity.this).createCopyBulletin("Визитка скопирована").show();
+                    cm.setPrimaryClip(ClipData.newPlainText("axion_id", toCopy));
+                    BulletinFactory.of(this).createCopyBulletin(label).show();
                 }
             } catch (Throwable ignored) {}
-        });
-        root.addView(copyBtn, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 18, 0, 0));
+        }
+    }
 
-        return fragmentView = root;
+    @Override
+    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        return false;
     }
 }

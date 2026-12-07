@@ -47,6 +47,7 @@ public class AxionConfig {
     public static boolean liveTranslate = true;
     public static boolean wordFilterEnabled = false;
     public static String filteredWords = "";
+    public static boolean disableNextChannel = false;
 
     public static boolean customUsernameEnabled = false;
     public static String customUsername = "";
@@ -95,6 +96,7 @@ public class AxionConfig {
                 liveTranslate = preferences.getBoolean("liveTranslate", true);
                 wordFilterEnabled = preferences.getBoolean("wordFilterEnabled", false);
                 filteredWords = preferences.getString("filteredWords", "");
+                disableNextChannel = preferences.getBoolean("disableNextChannel", false);
 
                 customUsernameEnabled = preferences.getBoolean("customUsernameEnabled", false);
                 customUsername = preferences.getString("customUsername", "");
@@ -143,6 +145,32 @@ public class AxionConfig {
     public static void setLiveTranslate(boolean value) { liveTranslate = value; save("liveTranslate", value); }
     public static void setWordFilterEnabled(boolean value) { wordFilterEnabled = value; save("wordFilterEnabled", value); }
     public static void setFilteredWords(String value) { filteredWords = value != null ? value : ""; save("filteredWords", filteredWords); }
+    public static void setDisableNextChannel(boolean value) { disableNextChannel = value; save("disableNextChannel", value); }
+
+    public static synchronized ArrayList<String> getActivityFeed() {
+        loadCache();
+        ArrayList<String> feed = new ArrayList<>();
+        for (int i = editHistoryOrder.size() - 1; i >= 0; i--) {
+            String key = editHistoryOrder.get(i);
+            ArrayList<MessageEditRecord> list = editHistoryMap.get(key);
+            if (list != null && !list.isEmpty()) {
+                MessageEditRecord last = list.get(list.size() - 1);
+                feed.add("Редакция [" + key + "]: " + last.text);
+            }
+        }
+        for (int i = deletedMessageOrder.size() - 1; i >= 0; i--) {
+            feed.add("Удалено сообщение [" + deletedMessageOrder.get(i) + "]");
+        }
+        return feed;
+    }
+
+    public static synchronized void clearActivityFeed() {
+        editHistoryMap.clear();
+        editHistoryOrder.clear();
+        deletedMessageKeys.clear();
+        deletedMessageOrder.clear();
+        saveCacheAsync();
+    }
 
     public static class MessageEditRecord {
         public final String text;
