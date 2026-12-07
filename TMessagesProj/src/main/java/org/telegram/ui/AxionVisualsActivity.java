@@ -1,0 +1,224 @@
+package org.telegram.ui;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.AxionConfig;
+import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalFragment;
+import java.util.ArrayList;
+
+public class AxionVisualsActivity extends UniversalFragment {
+
+    private static final int ID_PREVIEW = 1;
+    private static final int ID_BUBBLE_RADIUS = 2;
+    private static final int ID_ANIM_SPEED = 3;
+    private static final int ID_AXION_HEADER = 4;
+    private static final int ID_HIDE_STORIES = 5;
+    private static final int ID_SMOOTH_TYPING = 6;
+    private static final int ID_SHOW_SECONDS = 7;
+    private static final int ID_DISABLE_NEXT_CHANNEL = 8;
+    private static final int ID_SHOW_PEER_ID = 9;
+
+    private LinearLayout previewContainer;
+    private LinearLayout inBubble;
+    private LinearLayout outBubble;
+    private TextView timeInTv;
+    private TextView timeOutTv;
+
+    @Override
+    protected boolean useSimpleActionBar() {
+        return true;
+    }
+
+    @Override
+    public View createView(Context context) {
+        setHasOwnBackground(true);
+        fragmentView = super.createView(context);
+        listView.setSections();
+        listView.setSectionsDrawBackground(true);
+        return fragmentView;
+    }
+
+    @Override
+    protected RecyclerListView getListViewForSimpleGlass() {
+        return listView;
+    }
+
+    @Override
+    public boolean isSupportEdgeToEdge() {
+        return true;
+    }
+
+    @Override
+    protected CharSequence getTitle() {
+        return "Внешний вид и визуал";
+    }
+
+    private View getOrCreatePreview(Context context) {
+        if (previewContainer == null) {
+            previewContainer = new LinearLayout(context);
+            previewContainer.setOrientation(LinearLayout.VERTICAL);
+            previewContainer.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF0E1621, 0xFF182533 });
+            bg.setCornerRadius(AndroidUtilities.dp(16));
+            previewContainer.setBackground(bg);
+
+            inBubble = new LinearLayout(context);
+            inBubble.setOrientation(LinearLayout.VERTICAL);
+            inBubble.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
+            TextView inTv = new TextView(context);
+            inTv.setText("Привет! Оцени новый стиль пузырей в AxionGram");
+            inTv.setTextColor(Color.WHITE);
+            inTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            inBubble.addView(inTv);
+            timeInTv = new TextView(context);
+            timeInTv.setTextColor(0x99FFFFFF);
+            timeInTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            timeInTv.setGravity(Gravity.RIGHT);
+            inBubble.addView(timeInTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+            previewContainer.addView(inBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, 0, 0, 48, 10));
+
+            outBubble = new LinearLayout(context);
+            outBubble.setOrientation(LinearLayout.VERTICAL);
+            outBubble.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
+            TextView outTv = new TextView(context);
+            outTv.setText("Выглядит максимально чисто и плавно ✨");
+            outTv.setTextColor(Color.WHITE);
+            outTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            outBubble.addView(outTv);
+            timeOutTv = new TextView(context);
+            timeOutTv.setTextColor(0xBBFFFFFF);
+            timeOutTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            timeOutTv.setGravity(Gravity.RIGHT);
+            outBubble.addView(timeOutTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+            previewContainer.addView(outBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT, 48, 0, 0, 0));
+        }
+        updatePreviewStyles();
+        return previewContainer;
+    }
+
+    private void updatePreviewStyles() {
+        if (inBubble == null || outBubble == null) return;
+        float r = AndroidUtilities.dp(AxionConfig.bubbleRadius);
+        GradientDrawable inBg = new GradientDrawable();
+        inBg.setColor(0xFF212D3B);
+        inBg.setCornerRadius(r);
+        inBubble.setBackground(inBg);
+
+        GradientDrawable outBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF2B5278, 0xFF2366A8 });
+        outBg.setCornerRadius(r);
+        outBubble.setBackground(outBg);
+
+        timeInTv.setText(AxionConfig.showSecondsInTime ? "21:48:12" : "21:48");
+        timeOutTv.setText(AxionConfig.showSecondsInTime ? "21:48:35 ✓✓" : "21:48 ✓✓");
+    }
+
+    @Override
+    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        AxionConfig.loadConfig();
+        Context ctx = getContext();
+        if (ctx != null) {
+            items.add(UItem.asCustom(ID_PREVIEW, getOrCreatePreview(ctx)));
+        }
+
+        items.add(UItem.asHeader("Стиль чатов и анимации"));
+        items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.settings_chat, "Форма пузырей сообщений", getBubbleLabel()));
+        items.add(UItem.asButton(ID_ANIM_SPEED, R.drawable.settings_power, "Скорость анимаций", getSpeedLabel()));
+        items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
+        items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)").setChecked(AxionConfig.showSecondsInTime));
+
+        items.add(UItem.asHeader("Главный экран и элементы"));
+        items.add(UItem.asCheck(ID_AXION_HEADER, "Заголовок «AxionGram» вместо Telegram").setChecked(AxionConfig.axionHeaderTitle));
+        items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)").setChecked(AxionConfig.hideStories));
+        items.add(UItem.asCheck(ID_DISABLE_NEXT_CHANNEL, "Отключить переход на следующий канал").setChecked(AxionConfig.disableNextChannel));
+        items.add(UItem.asCheck(ID_SHOW_PEER_ID, "Отображать ID пользователя / чата").setChecked(AxionConfig.showPeerId));
+        items.add(UItem.asShadow("Все визуальные изменения сразу отображаются в предпросмотре сверху."));
+    }
+
+    private String getBubbleLabel() {
+        int r = AxionConfig.bubbleRadius;
+        if (r <= 4) return "Острые (4dp)";
+        if (r <= 8) return "Строгие (8dp)";
+        if (r == 17) return "Стандарт (17dp)";
+        if (r == 20) return "iPhone (20dp)";
+        return "Капля (" + r + "dp)";
+    }
+
+    private String getSpeedLabel() {
+        if (AxionConfig.animationSpeed >= 1.9f) return "Молниеносная (2.0x)";
+        if (AxionConfig.animationSpeed >= 1.4f) return "Быстрая (1.5x)";
+        return "Обычная (1.0x)";
+    }
+
+    @Override
+    protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id == ID_BUBBLE_RADIUS) {
+            showBubblePicker();
+            return;
+        } else if (item.id == ID_ANIM_SPEED) {
+            showSpeedPicker();
+            return;
+        } else if (item.id == ID_AXION_HEADER) {
+            AxionConfig.setAxionHeaderTitle(!AxionConfig.axionHeaderTitle);
+        } else if (item.id == ID_HIDE_STORIES) {
+            AxionConfig.setHideStories(!AxionConfig.hideStories);
+        } else if (item.id == ID_SMOOTH_TYPING) {
+            AxionConfig.setSmoothTyping(!AxionConfig.smoothTyping);
+        } else if (item.id == ID_SHOW_SECONDS) {
+            AxionConfig.setShowSecondsInTime(!AxionConfig.showSecondsInTime);
+        } else if (item.id == ID_DISABLE_NEXT_CHANNEL) {
+            AxionConfig.setDisableNextChannel(!AxionConfig.disableNextChannel);
+        } else if (item.id == ID_SHOW_PEER_ID) {
+            AxionConfig.setShowPeerId(!AxionConfig.showPeerId);
+        }
+        updatePreviewStyles();
+        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+    }
+
+    private void showBubblePicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Острые (4dp)", "Строгие (8dp)", "Стандарт (17dp)", "iPhone (20dp)", "Капля (24dp)" };
+        final int[] values = new int[] { 4, 8, 17, 20, 24 };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Форма пузырей сообщений")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setCustomBubbleRadius(values[which]);
+                    updatePreviewStyles();
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                })
+                .show();
+    }
+
+    private void showSpeedPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Обычная (1.0x)", "Быстрая (1.5x)", "Молниеносная (2.0x)" };
+        final float[] values = new float[] { 1.0f, 1.5f, 2.0f };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Скорость анимаций")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setAnimationSpeed(values[which]);
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                })
+                .show();
+    }
+
+    @Override
+    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        return false;
+    }
+}

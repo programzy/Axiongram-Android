@@ -55,7 +55,6 @@ public class AxionDigitalIdActivity extends BaseFragment {
                 ? AxionConfig.customUsername : (user != null ? user.username : "");
         String prefix = AxionConfig.getUserPrefix(user);
 
-        // Sleek dark obsidian profile card (not Wallet-style)
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(20), AndroidUtilities.dp(20), AndroidUtilities.dp(20));
@@ -128,15 +127,6 @@ public class AxionDigitalIdActivity extends BaseFragment {
             card.addView(fragTv);
         }
 
-        if (AxionConfig.nftGiftsEnabled && AxionConfig.nftGiftsList != null && !AxionConfig.nftGiftsList.isEmpty()) {
-            TextView nftTv = new TextView(context);
-            nftTv.setText("Коллекция NFT: " + AxionConfig.nftGiftsList);
-            nftTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-            nftTv.setTextColor(0xFFE0C3FF);
-            nftTv.setPadding(0, AndroidUtilities.dp(8), 0, 0);
-            card.addView(nftTv);
-        }
-
         TextView sloganTv = new TextView(context);
         sloganTv.setText("Your communication. Your rules.");
         sloganTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
@@ -151,8 +141,7 @@ public class AxionDigitalIdActivity extends BaseFragment {
         actionsRow.setPadding(0, AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14));
 
         final String shareText = name + "\nID: " + uid +
-                (username != null && !username.isEmpty() ? ("\nhttps://t.me/" + username) : "") +
-                (AxionConfig.nftGiftsEnabled && !AxionConfig.nftGiftsList.isEmpty() ? ("\nNFT: " + AxionConfig.nftGiftsList) : "");
+                (username != null && !username.isEmpty() ? ("\nhttps://t.me/" + username) : "");
 
         actionsRow.addView(makeActionButton(context, "Копировать ID", () -> {
             copyToClipboard(String.valueOf(uid), "ID скопирован");
@@ -162,8 +151,8 @@ public class AxionDigitalIdActivity extends BaseFragment {
             copyToClipboard(shareText, "Данные скопированы");
         }), LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 5, 0, 5, 0));
 
-        actionsRow.addView(makeActionButton(context, "NFT Подарки", () -> {
-            presentFragment(new AxionNftGiftsActivity());
+        actionsRow.addView(makeActionButton(context, "Статистика", () -> {
+            presentFragment(new AxionStatsActivity());
         }), LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 5, 0, 0, 0));
 
         root.addView(actionsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));

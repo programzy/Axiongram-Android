@@ -30,7 +30,7 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_WORD_FILTER = 29;
     private static final int ID_ACTIVITY_CENTER = 105;
     private static final int ID_STATS = 106;
-    private static final int ID_NFT_GIFTS = 107;
+    private static final int ID_VISUALS = 109;
     private static final int ID_DISABLE_NEXT_CHANNEL = 30;
     private static final int ID_IPHONE_BUBBLES = 31;
     private static final int ID_HIDE_STORIES = 32;
@@ -97,8 +97,8 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_ACTIVITY_CENTER, R.drawable.msg_log, "Центр активности", String.valueOf(AxionConfig.getActivityFeed().size())));
         items.add(UItem.asButton(ID_STATS, R.drawable.msg_info, "Статистика клиента", String.valueOf(AxionConfig.statSent + AxionConfig.statEditsCaught + AxionConfig.statDeletedCaught)));
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
+        items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
-        items.add(UItem.asButton(ID_NFT_GIFTS, R.drawable.settings_chat, "NFT-подарки", AxionConfig.nftGiftsEnabled ? "Вкл" : "Выкл"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -271,8 +271,8 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_STATS) {
             presentFragment(new AxionStatsActivity());
             return;
-        } else if (item.id == ID_NFT_GIFTS) {
-            presentFragment(new AxionNftGiftsActivity());
+        } else if (item.id == ID_VISUALS) {
+            presentFragment(new AxionVisualsActivity());
             return;
         } else if (item.id == ID_IPHONE_BUBBLES) {
             AxionConfig.setIphoneBubbles(!AxionConfig.iphoneBubbles);

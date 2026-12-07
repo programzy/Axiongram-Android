@@ -49,10 +49,10 @@ public class AxionConfig {
     public static String filteredWords = "";
     public static boolean disableNextChannel = false;
     public static boolean iphoneBubbles = false;
+    public static int bubbleRadius = 17;
+    public static float animationSpeed = 1.0f;
     public static boolean hideStories = false;
     public static boolean axionHeaderTitle = true;
-    public static boolean nftGiftsEnabled = false;
-    public static String nftGiftsList = "🐸 Plush Pepe #777";
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -109,19 +109,17 @@ public class AxionConfig {
                 filteredWords = preferences.getString("filteredWords", "");
                 disableNextChannel = preferences.getBoolean("disableNextChannel", false);
                 iphoneBubbles = preferences.getBoolean("iphoneBubbles", false);
+                bubbleRadius = preferences.getInt("bubbleRadius", iphoneBubbles ? 20 : 17);
+                animationSpeed = preferences.getFloat("animationSpeed", 1.0f);
                 hideStories = preferences.getBoolean("hideStories", false);
                 axionHeaderTitle = preferences.getBoolean("axionHeaderTitle", true);
-                nftGiftsEnabled = preferences.getBoolean("nftGiftsEnabled", false);
-                nftGiftsList = preferences.getString("nftGiftsList", "🐸 Plush Pepe #777");
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
                 statEditsCaught = stats.getInt("edits", 0);
                 statAdsBlocked = stats.getInt("ads", 0);
                 statFilteredWords = stats.getInt("filtered", 0);
-                if (iphoneBubbles) {
-                    SharedConfig.bubbleRadius = 20;
-                }
+                SharedConfig.bubbleRadius = bubbleRadius;
 
                 customUsernameEnabled = preferences.getBoolean("customUsernameEnabled", false);
                 customUsername = preferences.getString("customUsername", "");
@@ -174,34 +172,34 @@ public class AxionConfig {
     public static void setIphoneBubbles(boolean value) {
         iphoneBubbles = value;
         save("iphoneBubbles", value);
-        SharedConfig.bubbleRadius = value ? 20 : 17;
+        setCustomBubbleRadius(value ? 20 : 17);
+    }
+    public static void setCustomBubbleRadius(int r) {
+        bubbleRadius = r;
+        iphoneBubbles = (r >= 20);
+        SharedConfig.bubbleRadius = r;
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("bubbleRadius", r).putBoolean("iphoneBubbles", iphoneBubbles).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static void setAnimationSpeed(float speed) {
+        animationSpeed = speed;
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putFloat("animationSpeed", speed).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static long scaleAnimDuration(long ms) {
+        if (animationSpeed <= 1.05f) return ms;
+        return Math.max(40L, Math.round(ms / animationSpeed));
     }
     public static void setHideStories(boolean value) { hideStories = value; save("hideStories", value); }
     public static void setAxionHeaderTitle(boolean value) { axionHeaderTitle = value; save("axionHeaderTitle", value); }
-    public static void setNftGiftsEnabled(boolean value) { nftGiftsEnabled = value; save("nftGiftsEnabled", value); }
-    public static void setNftGiftsList(String value) { nftGiftsList = value != null ? value : ""; save("nftGiftsList", nftGiftsList); }
-
-    public static void toggleNftGift(String gift) {
-        if (gift == null || gift.trim().isEmpty()) return;
-        ArrayList<String> current = new ArrayList<>();
-        if (nftGiftsList != null && !nftGiftsList.trim().isEmpty()) {
-            for (String g : nftGiftsList.split(",")) {
-                String c = g.trim();
-                if (!c.isEmpty()) current.add(c);
-            }
-        }
-        if (current.contains(gift)) {
-            current.remove(gift);
-        } else {
-            current.add(gift);
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < current.size(); i++) {
-            if (i > 0) sb.append(", ");
-            sb.append(current.get(i));
-        }
-        setNftGiftsList(sb.toString());
-    }
 
     public static void incStat(String key) {
         try {
