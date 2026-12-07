@@ -32,13 +32,21 @@ public class AxionConfig {
     public static boolean saveEditHistory = true;
     public static boolean localMessageEdit = true;
 
-    // New features
     public static boolean showSecondsInTime = false;
     public static boolean confirmSendSticker = false;
     public static boolean hidePhone = false;
     public static boolean showMessageDetails = true;
     public static boolean localDeleteMessage = true;
     public static boolean repeatMessage = true;
+
+    // Base features (moved from Plugin Market + new Axion features)
+    public static boolean quickCommands = true;
+    public static boolean utmCleaner = false;
+    public static boolean fancyText = false;
+    public static boolean focusMode = false;
+    public static boolean liveTranslate = true;
+    public static boolean wordFilterEnabled = false;
+    public static String filteredWords = "";
 
     public static boolean customUsernameEnabled = false;
     public static String customUsername = "";
@@ -80,6 +88,14 @@ public class AxionConfig {
                 localDeleteMessage = preferences.getBoolean("localDeleteMessage", true);
                 repeatMessage = preferences.getBoolean("repeatMessage", true);
 
+                quickCommands = preferences.getBoolean("quickCommands", true);
+                utmCleaner = preferences.getBoolean("utmCleaner", false);
+                fancyText = preferences.getBoolean("fancyText", false);
+                focusMode = preferences.getBoolean("focusMode", false);
+                liveTranslate = preferences.getBoolean("liveTranslate", true);
+                wordFilterEnabled = preferences.getBoolean("wordFilterEnabled", false);
+                filteredWords = preferences.getString("filteredWords", "");
+
                 customUsernameEnabled = preferences.getBoolean("customUsernameEnabled", false);
                 customUsername = preferences.getString("customUsername", "");
                 extraUsernames = preferences.getString("extraUsernames", "");
@@ -120,6 +136,14 @@ public class AxionConfig {
     public static void setLocalDeleteMessage(boolean value) { localDeleteMessage = value; save("localDeleteMessage", value); }
     public static void setRepeatMessage(boolean value) { repeatMessage = value; save("repeatMessage", value); }
 
+    public static void setQuickCommands(boolean value) { quickCommands = value; save("quickCommands", value); }
+    public static void setUtmCleaner(boolean value) { utmCleaner = value; save("utmCleaner", value); }
+    public static void setFancyText(boolean value) { fancyText = value; save("fancyText", value); }
+    public static void setFocusMode(boolean value) { focusMode = value; save("focusMode", value); }
+    public static void setLiveTranslate(boolean value) { liveTranslate = value; save("liveTranslate", value); }
+    public static void setWordFilterEnabled(boolean value) { wordFilterEnabled = value; save("wordFilterEnabled", value); }
+    public static void setFilteredWords(String value) { filteredWords = value != null ? value : ""; save("filteredWords", filteredWords); }
+
     public static class MessageEditRecord {
         public final String text;
         public final int date;
@@ -131,11 +155,41 @@ public class AxionConfig {
 
     private static final HashMap<String, ArrayList<MessageEditRecord>> editHistoryMap = new HashMap<>();
     private static final LinkedList<String> editHistoryOrder = new LinkedList<>();
+    private static final HashMap<String, MessageEditRecord> lastKnownTextMap = new HashMap<>();
+    private static final LinkedList<String> lastKnownOrder = new LinkedList<>();
     private static final HashSet<String> deletedMessageKeys = new HashSet<>();
     private static final LinkedList<String> deletedMessageOrder = new LinkedList<>();
 
     private static String makeKey(long dialogId, long messageId) {
         return dialogId + "_" + messageId;
+    }
+
+    public static synchronized void trackMessageText(long dialogId, long messageId, String text, int date) {
+        if (!saveEditHistory || text == null || text.isEmpty() || messageId == 0) return;
+        String key = makeKey(dialogId, messageId);
+        if (!lastKnownTextMap.containsKey(key)) {
+            lastKnownOrder.add(key);
+            if (lastKnownOrder.size() > 1200) {
+                String oldest = lastKnownOrder.removeFirst();
+                lastKnownTextMap.remove(oldest);
+            }
+        }
+        lastKnownTextMap.put(key, new MessageEditRecord(text, date));
+    }
+
+    public static synchronized void onMessageEdited(long dialogId, long messageId, String newText, int newDate) {
+        if (!saveEditHistory || messageId == 0) return;
+        String key = makeKey(dialogId, messageId);
+        MessageEditRecord prev = lastKnownTextMap.get(key);
+        if (prev == null && dialogId != 0) {
+            prev = lastKnownTextMap.get(makeKey(0, messageId));
+        }
+        if (prev != null && prev.text != null && !prev.text.equals(newText)) {
+            addEditHistory(dialogId, messageId, prev.text, prev.date);
+        }
+        if (newText != null) {
+            lastKnownTextMap.put(key, new MessageEditRecord(newText, newDate));
+        }
     }
 
     private static synchronized void loadCache() {
@@ -282,11 +336,65 @@ public class AxionConfig {
         if (deletedMessageKeys.contains(makeKey(dialogId, messageId))) {
             return true;
         }
-        // Private / basic groups use global message IDs stored with dialogId == 0
         if (dialogId > 0 || (dialogId < 0 && dialogId > -1000000000000L)) {
             return deletedMessageKeys.contains(makeKey(0, messageId));
         }
         return false;
+    }
+
+    public static String applyWordFilter(String text) {
+        if (!wordFilterEnabled || text == null || text.isEmpty() || filteredWords == null || filteredWords.trim().isEmpty()) {
+            return text;
+        }
+        String res = text;
+        String[] words = filteredWords.split("[,\\n]+");
+        for (String w : words) {
+            String clean = w.trim();
+            if (!clean.isEmpty()) {
+                res = res.replaceAll("(?iu)" + java.util.regex.Pattern.quote(clean), "[скрыто]");
+            }
+        }
+        return res;
+    }
+
+    // Secret Notes & Message Pinboard storage
+    public static synchronized ArrayList<String> getNotes() {
+        ArrayList<String> list = new ArrayList<>();
+        try {
+            if (ApplicationLoader.applicationContext == null) return list;
+            SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("axion_notes", Context.MODE_PRIVATE);
+            String json = prefs.getString("notes_list", "[]");
+            JSONArray arr = new JSONArray(json);
+            for (int i = 0; i < arr.length(); i++) {
+                list.add(arr.getString(i));
+            }
+        } catch (Throwable ignored) {}
+        return list;
+    }
+
+    public static synchronized void addNote(String note) {
+        if (note == null || note.trim().isEmpty()) return;
+        ArrayList<String> list = getNotes();
+        list.add(0, note.trim());
+        saveNotes(list);
+    }
+
+    public static synchronized void deleteNote(int index) {
+        ArrayList<String> list = getNotes();
+        if (index >= 0 && index < list.size()) {
+            list.remove(index);
+            saveNotes(list);
+        }
+    }
+
+    private static synchronized void saveNotes(ArrayList<String> list) {
+        try {
+            if (ApplicationLoader.applicationContext == null) return;
+            JSONArray arr = new JSONArray();
+            for (String s : list) arr.put(s);
+            ApplicationLoader.applicationContext.getSharedPreferences("axion_notes", Context.MODE_PRIVATE)
+                    .edit().putString("notes_list", arr.toString()).apply();
+        } catch (Throwable ignored) {}
     }
 
     public static void setCustomUsernameEnabled(boolean value) { customUsernameEnabled = value; save("customUsernameEnabled", value); }

@@ -26,6 +26,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
 
     private static final int ID_CREATE_CUSTOM = 10;
     private static final int ID_CATEGORY_PICKER = 11;
+    private static final int ID_REFRESH_CATALOG = 12;
     private static final int ID_PLUGIN_BASE = 1000;
 
     private String currentCategory = AxionPluginManager.CAT_ALL;
@@ -35,10 +36,8 @@ public class AxionPluginMarketActivity extends UniversalFragment {
     private static final String[] CATEGORIES = new String[] {
             AxionPluginManager.CAT_ALL,
             AxionPluginManager.CAT_INSTALLED,
-            AxionPluginManager.CAT_PRIVACY,
-            AxionPluginManager.CAT_CHATS,
-            AxionPluginManager.CAT_AUTOMATION,
-            AxionPluginManager.CAT_UTILS
+            AxionPluginManager.CAT_COMMUNITY,
+            AxionPluginManager.CAT_MINE
     };
 
     @Override
@@ -100,7 +99,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
             actionBar.setActionBarMenuOnItemClick(menuClick);
         }
 
-        AxionPluginManager.fetchRemoteCatalogAsync(() -> {
+        AxionPluginManager.fetchRemoteCatalogAsync(false, () -> {
             if (listView != null && listView.adapter != null) {
                 listView.adapter.update(true);
             }
@@ -131,13 +130,14 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         visiblePlugins.addAll(AxionPluginManager.getPlugins(currentCategory, searchQuery));
 
         items.add(UItem.asButton(ID_CATEGORY_PICKER, "Категория", currentCategory + " (" + visiblePlugins.size() + ")"));
-        items.add(UItem.asButton(ID_CREATE_CUSTOM, "➕ Создать или импортировать плагин", "JSON / Макрос"));
-        items.add(UItem.asShadow("Установлено плагинов: " + AxionPluginManager.getInstalledCount() + ". Нажмите на любой плагин, чтобы установить, включить или удалить."));
+        items.add(UItem.asButton(ID_CREATE_CUSTOM, "➕ Опубликовать / создать плагин", "JSON / Макрос"));
+        items.add(UItem.asButton(ID_REFRESH_CATALOG, "🔄 Обновить каталог сообщества", ""));
+        items.add(UItem.asShadow("Здесь отображаются только плагины, опубликованные вами или сообществом в каталоге AxionGram. Все базовые функции находятся в Настройках AxionGram."));
 
-        items.add(UItem.asHeader(currentCategory.equals(AxionPluginManager.CAT_ALL) ? "Каталог плагинов" : currentCategory));
+        items.add(UItem.asHeader(currentCategory.equals(AxionPluginManager.CAT_ALL) ? "Опубликованные плагины" : currentCategory));
 
         if (visiblePlugins.isEmpty()) {
-            items.add(UItem.asShadow("Плагины по вашему запросу не найдены."));
+            items.add(UItem.asShadow("Пока нет плагинов в этой категории. Нажмите «Обновить каталог» или создайте свой плагин!"));
             return;
         }
 
@@ -145,14 +145,14 @@ public class AxionPluginMarketActivity extends UniversalFragment {
             AxionPluginManager.PluginInfo p = visiblePlugins.get(i);
             String status;
             if (!p.installed) {
-                status = "Скачать";
+                status = "Добавить";
             } else if (p.enabled) {
                 status = "✅ Вкл";
             } else {
                 status = "⏸️ Выкл";
             }
             items.add(UItem.asButton(ID_PLUGIN_BASE + i, p.icon + " " + p.name, status));
-            items.add(UItem.asShadow(p.description + "\nВерсия " + p.version + " • " + p.author + " • ★ " + p.rating + " • " + p.downloads + " уст."));
+            items.add(UItem.asShadow(p.description + "\nАвтор: " + p.author + " • v" + p.version));
         }
     }
 
@@ -162,6 +162,14 @@ public class AxionPluginMarketActivity extends UniversalFragment {
             showCategoryDialog();
         } else if (item.id == ID_CREATE_CUSTOM) {
             showCreateOrImportDialog();
+        } else if (item.id == ID_REFRESH_CATALOG) {
+            BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Обновление каталога...").show();
+            AxionPluginManager.fetchRemoteCatalogAsync(true, () -> {
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(true);
+                }
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Каталог обновлён!").show();
+            });
         } else if (item.id >= ID_PLUGIN_BASE) {
             int idx = item.id - ID_PLUGIN_BASE;
             if (idx >= 0 && idx < visiblePlugins.size()) {
@@ -192,18 +200,17 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         StringBuilder sb = new StringBuilder();
         sb.append(p.description).append("\n\n");
         sb.append("Автор: ").append(p.author).append("\n");
-        sb.append("Категория: ").append(p.category).append("\n");
-        sb.append("Рейтинг: ★ ").append(p.rating).append(" (").append(p.downloads).append(" загрузок)\n");
-        sb.append("Статус: ").append(!p.installed ? "Не установлен" : (p.enabled ? "Установлен и включён" : "Установлен, но выключен"));
-        if (p.isCustom && p.rulePattern != null) {
+        sb.append("Раздел: ").append(p.category).append("\n");
+        sb.append("Статус: ").append(!p.installed ? "Не добавлен" : (p.enabled ? "Добавлен и включён" : "Добавлен, но выключен"));
+        if (p.rulePattern != null && !p.rulePattern.isEmpty()) {
             sb.append("\n\nПравило: «").append(p.rulePattern).append("» → «").append(p.ruleReplacement).append("»");
         }
         builder.setMessage(sb.toString());
 
         if (!p.installed) {
-            builder.setPositiveButton("Установить", (d, w) -> {
+            builder.setPositiveButton("Добавить и включить", (d, w) -> {
                 AxionPluginManager.installAndEnable(p.id);
-                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_download, "Плагин «" + p.name + "» установлен и включён").show();
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_add, "Плагин «" + p.name + "» добавлен").show();
                 if (listView != null && listView.adapter != null) listView.adapter.update(true);
             });
         } else {
@@ -228,7 +235,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
         builder.setTitle("➕ Новый плагин Axion");
         String[] options = new String[] {
-                "Создать плагин автозамены (Макрос)",
+                "Создать свой макрос-плагин",
                 "Импортировать из JSON"
         };
         builder.setItems(options, (d, which) -> {

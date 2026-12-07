@@ -1,0 +1,35 @@
+[
+  {
+    "id": "axion_greeting_ru",
+    "name": "Быстрое приветствие",
+    "author": "AxionCommunity",
+    "version": "1.0.0",
+    "category": "Автоматизация",
+    "description": "Заменяет команду /hi на дружелюбное приветствие «Привет! Как дела?».",
+    "icon": "👋",
+    "pattern": "/hi",
+    "replacement": "Привет! Как дела?"
+  },
+  {
+    "id": "axion_tg_sign",
+    "name": "Подпись AxionGram",
+    "author": "programzy",
+    "version": "1.0.0",
+    "category": "Автоматизация",
+    "description": "Добавляет стильную подпись «— Отправлено из AxionGram» при вводе /axion.",
+    "icon": "⚡",
+    "pattern": "/axion",
+    "replacement": "— Отправлено из AxionGram"
+  },
+  {
+    "id": "axion_brb",
+    "name": "Скоро вернусь (/brb)",
+    "author": "AxionCommunity",
+    "version": "1.0.0",
+    "category": "Автоматизация",
+    "description": "Автозамена /brb на «Скоро вернусь, не теряй!».",
+    "icon": "⏳",
+    "pattern": "/brb",
+    "replacement": "Скоро вернусь, не теряй!"
+  }
+]

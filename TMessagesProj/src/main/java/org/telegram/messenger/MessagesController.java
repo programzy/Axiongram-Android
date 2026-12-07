@@ -19517,10 +19517,8 @@ public class MessagesController extends BaseController implements NotificationCe
                 try {
                     TLRPC.Message editMsg = baseUpdate instanceof TL_update.TL_updateEditChannelMessage ? ((TL_update.TL_updateEditChannelMessage) baseUpdate).message : ((TL_update.TL_updateEditMessage) baseUpdate).message;
                     if (editMsg != null) {
-                        MessageObject existing = dialogMessagesByIds.get(editMsg.id);
-                        if (existing != null && existing.messageOwner != null && existing.messageOwner.message != null && !existing.messageOwner.message.equals(editMsg.message)) {
-                            org.telegram.messenger.AxionConfig.addEditHistory(existing.getDialogId(), editMsg.id, existing.messageOwner.message, existing.messageOwner.edit_date != 0 ? existing.messageOwner.edit_date : existing.messageOwner.date);
-                        }
+                        long editDialogId = MessageObject.getDialogId(editMsg);
+                        org.telegram.messenger.AxionConfig.onMessageEdited(editDialogId, editMsg.id, editMsg.message, editMsg.edit_date != 0 ? editMsg.edit_date : editMsg.date);
                     }
                 } catch (Throwable ignored) {}
                 if (baseUpdate instanceof TL_update.TL_updateEditChannelMessage) {

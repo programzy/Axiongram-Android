@@ -20,6 +20,14 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_PLUGIN_MARKET = 100;
     private static final int ID_LOGS_DIAGNOSTICS = 101;
     private static final int ID_CUSTOM_API = 102;
+    private static final int ID_NOTES = 103;
+    private static final int ID_DIGITAL_ID = 104;
+    private static final int ID_QUICK_COMMANDS = 24;
+    private static final int ID_UTM_CLEANER = 25;
+    private static final int ID_FANCY_TEXT = 26;
+    private static final int ID_LIVE_TRANSLATE = 27;
+    private static final int ID_FOCUS_MODE = 28;
+    private static final int ID_WORD_FILTER = 29;
     private static final int ID_GHOST_MODE = 1;
     private static final int ID_HIDE_TYPING = 2;
     private static final int ID_HIDE_READ_VOICE = 3;
@@ -79,11 +87,37 @@ public class AxionSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader("Расширения и плагины"));
         items.add(UItem.asButton(ID_PLUGIN_MARKET, "🧩 Маркет плагинов Axion", AxionPluginManager.getInstalledCount() + " актив."));
+        items.add(UItem.asButton(ID_NOTES, "📝 Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
+        items.add(UItem.asButton(ID_DIGITAL_ID, "🪪 Axion Digital ID (Визитка)", "Открыть"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, "📋 Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
         items.add(UItem.asButton(ID_CUSTOM_API, "🔑 Свои API_ID и API_HASH", apiVal));
         items.add(UItem.asShadow("Если Telegram отключает сессию (401 AUTH_KEY_UNREGISTERED), укажите свои API_ID и API_HASH с my.telegram.org — тогда вылетов сессии больше никогда не будет."));
+
+        items.add(UItem.asHeader("Умные инструменты и текст"));
+        items.add(UItem.asCheck(ID_QUICK_COMMANDS, "Быстрые слэш-команды (/shrug, /time)")
+                .setChecked(AxionConfig.quickCommands));
+        items.add(UItem.asShadow("Заменяет /shrug, /lenny, /tableflip, /unflip, /time, /fire, /check, /cross при отправке сообщений."));
+
+        items.add(UItem.asCheck(ID_UTM_CLEANER, "Очистка ссылок от трекеров (UTM)")
+                .setChecked(AxionConfig.utmCleaner));
+        items.add(UItem.asShadow("Автоматически удаляет utm_*, fbclid, gclid, igshid, si из отправляемых ссылок."));
+
+        items.add(UItem.asCheck(ID_FANCY_TEXT, "Умное форматирование (/upper, /vapor)")
+                .setChecked(AxionConfig.fancyText));
+        items.add(UItem.asShadow("Поддержка /upper текст, /vapor текст и /reverse текст в исходящих сообщениях."));
+
+        items.add(UItem.asCheck(ID_LIVE_TRANSLATE, "Live Translate (перевод в меню сообщения)")
+                .setChecked(AxionConfig.liveTranslate));
+        items.add(UItem.asShadow("Добавляет пункт «Перевести (Axion)» в меню любого сообщения."));
+
+        items.add(UItem.asButton(ID_WORD_FILTER, "🛡️ Антиспойлер / Фильтр слов", AxionConfig.wordFilterEnabled ? "Вкл" : "Выкл"));
+        items.add(UItem.asShadow("Скрывает указанные слова или спойлеры в чатах, заменяя их на [скрыто]."));
+
+        items.add(UItem.asCheck(ID_FOCUS_MODE, "🎯 Режим концентрации (Focus Mode)")
+                .setChecked(AxionConfig.focusMode));
+        items.add(UItem.asShadow("Режим фокусировки для спокойного чтения и работы без лишних отвлечений."));
 
         items.add(UItem.asHeader("Приватность и статус"));
         items.add(UItem.asCheck(ID_GHOST_MODE, "Режим призрака")
@@ -199,6 +233,25 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_CUSTOM_API) {
             showCustomApiDialog();
             return;
+        } else if (item.id == ID_NOTES) {
+            presentFragment(new AxionNotesActivity());
+            return;
+        } else if (item.id == ID_DIGITAL_ID) {
+            presentFragment(new AxionDigitalIdActivity());
+            return;
+        } else if (item.id == ID_QUICK_COMMANDS) {
+            AxionConfig.setQuickCommands(!AxionConfig.quickCommands);
+        } else if (item.id == ID_UTM_CLEANER) {
+            AxionConfig.setUtmCleaner(!AxionConfig.utmCleaner);
+        } else if (item.id == ID_FANCY_TEXT) {
+            AxionConfig.setFancyText(!AxionConfig.fancyText);
+        } else if (item.id == ID_LIVE_TRANSLATE) {
+            AxionConfig.setLiveTranslate(!AxionConfig.liveTranslate);
+        } else if (item.id == ID_FOCUS_MODE) {
+            AxionConfig.setFocusMode(!AxionConfig.focusMode);
+        } else if (item.id == ID_WORD_FILTER) {
+            showWordFilterDialog();
+            return;
         } else if (item.id == ID_GHOST_MODE) {
             AxionConfig.setGhostMode(!AxionConfig.ghostMode);
         } else if (item.id == ID_HIDE_TYPING) {
@@ -250,6 +303,42 @@ public class AxionSettingsActivity extends UniversalFragment {
             return;
         }
         if (listView != null && listView.adapter != null) listView.adapter.update(true);
+    }
+
+    private void showWordFilterDialog() {
+        Context context = getContext();
+        if (context == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, getResourceProvider());
+        builder.setTitle("🛡️ Антиспойлер / Фильтр слов");
+
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(context);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+
+        android.widget.TextView info = new android.widget.TextView(context);
+        info.setText("Укажите слова через запятую, которые нужно скрывать в сообщениях (заменяются на [скрыто]):");
+        info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider()));
+        info.setTextSize(13);
+        layout.addView(info);
+
+        final EditTextBoldCursor wordsInput = new EditTextBoldCursor(context);
+        wordsInput.setHint("Например: спойлер, финал, казино");
+        wordsInput.setText(AxionConfig.filteredWords);
+        layout.addView(wordsInput);
+
+        builder.setView(layout);
+        builder.setPositiveButton("Включить и сохранить", (dialog, which) -> {
+            String w = wordsInput.getText().toString().trim();
+            AxionConfig.setFilteredWords(w);
+            AxionConfig.setWordFilterEnabled(!w.isEmpty());
+            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        });
+        builder.setNeutralButton("Отключить", (dialog, which) -> {
+            AxionConfig.setWordFilterEnabled(false);
+            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        });
+        builder.setNegativeButton("Отмена", null);
+        showDialog(builder.create());
     }
 
     private void showCustomApiDialog() {

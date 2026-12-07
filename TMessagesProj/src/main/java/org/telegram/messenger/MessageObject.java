@@ -3683,6 +3683,12 @@ public class MessageObject {
         if (messageText == null) {
             messageText = "";
         }
+        if (messageOwner != null && !TextUtils.isEmpty(messageOwner.message)) {
+            AxionConfig.trackMessageText(getDialogId(), messageOwner.id, messageOwner.message, messageOwner.edit_date != 0 ? messageOwner.edit_date : messageOwner.date);
+        }
+        if (AxionConfig.wordFilterEnabled && messageText instanceof String && !TextUtils.isEmpty((String) messageText)) {
+            messageText = AxionConfig.applyWordFilter((String) messageText);
+        }
 
         TextPaint paint;
         if (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaGame) {

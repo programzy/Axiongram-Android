@@ -1260,6 +1260,8 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_MESSAGE_DETAILS = 13373;
     public final static int OPTION_LOCAL_DELETE = 13374;
     public final static int OPTION_REPEAT_MESSAGE = 13375;
+    public final static int OPTION_TRANSLATE_AXION = 13376;
+    public final static int OPTION_SAVE_TO_NOTES = 13377;
     public final static int OPTION_PIN = 13;
     public final static int OPTION_UNPIN = 14;
     public final static int OPTION_ADD_CONTACT = 15;
@@ -34111,11 +34113,26 @@ public class ChatActivity extends BaseFragment implements
                     msg.messageOwner.entities.clear();
                 }
             }
+            msg.resetLayout();
             if (msg.type != 0 || msg.caption != null) {
                 msg.caption = newText;
+                msg.generateCaption();
+            } else if (!android.text.TextUtils.isEmpty(newText)) {
+                msg.applyNewText(newText);
+            } else {
+                msg.messageText = "";
             }
-            msg.messageText = newText;
-            msg.resetLayout();
+            if (chatListView != null) {
+                for (int i = 0; i < chatListView.getChildCount(); i++) {
+                    View child = chatListView.getChildAt(i);
+                    if (child instanceof ChatMessageCell) {
+                        ChatMessageCell cell = (ChatMessageCell) child;
+                        if (cell.getMessageObject() == msg) {
+                            cell.setMessageObject(msg, cell.getCurrentMessagesGroup(), cell.isPinnedBottom(), cell.isPinnedTop(), cell.isFirstInChat());
+                        }
+                    }
+                }
+            }
             if (chatAdapter != null) {
                 chatAdapter.notifyDataSetChanged();
             }
@@ -34124,6 +34141,61 @@ public class ChatActivity extends BaseFragment implements
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private void showAxionTranslateDialog(MessageObject msg) {
+        if (getParentActivity() == null || msg == null) return;
+        CharSequence srcSeq = msg.caption != null ? msg.caption : msg.messageText;
+        final String src = srcSeq != null ? srcSeq.toString().trim() : "";
+        if (src.isEmpty()) return;
+        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_info, "Перевод...").show();
+        Utilities.globalQueue.postRunnable(() -> {
+            String translated = null;
+            try {
+                String encoded = java.net.URLEncoder.encode(src, "UTF-8");
+                java.net.URL url = new java.net.URL("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=" + encoded);
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream(), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+                org.json.JSONArray root = new org.json.JSONArray(sb.toString());
+                org.json.JSONArray segs = root.getJSONArray(0);
+                StringBuilder out = new StringBuilder();
+                for (int i = 0; i < segs.length(); i++) {
+                    out.append(segs.getJSONArray(i).getString(0));
+                }
+                translated = out.toString();
+            } catch (Throwable e) {
+                org.telegram.messenger.AxionLogger.e("TRANSLATE", "Error translating", e);
+            }
+            final String finalResult = translated;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParentActivity() == null) return;
+                if (finalResult == null || finalResult.isEmpty()) {
+                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createErrorBulletin("Не удалось перевести сообщение").show();
+                    return;
+                }
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+                b.setTitle("🌐 Перевод (Axion)");
+                b.setMessage("Перевод:\n" + finalResult + "\n\nОригинал:\n" + src);
+                b.setNeutralButton("Копировать", (d, w) -> {
+                    try {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("translation", finalResult));
+                            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createCopyBulletin("Перевод скопирован").show();
+                        }
+                    } catch (Throwable ignored) {}
+                });
+                b.setPositiveButton(LocaleController.getString(R.string.OK), null);
+                showDialog(b.create());
+            });
+        });
     }
 
     private void showAxionMessageDetailsDialog(MessageObject msg) {
@@ -34936,6 +35008,28 @@ public class ChatActivity extends BaseFragment implements
             case OPTION_REPEAT_MESSAGE: {
                 if (selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
                     SendMessagesHelper.getInstance(currentAccount).sendMessage(SendMessagesHelper.SendMessageParams.of(selectedObject.messageText.toString(), dialog_id, null, getThreadMessage(), null, true, null, null, null, true, 0, 0, null, false));
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_TRANSLATE_AXION: {
+                if (selectedObject != null) {
+                    showAxionTranslateDialog(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_SAVE_TO_NOTES: {
+                if (selectedObject != null) {
+                    CharSequence noteSeq = selectedObject.caption != null ? selectedObject.caption : selectedObject.messageText;
+                    if (noteSeq != null && noteSeq.length() > 0) {
+                        org.telegram.messenger.AxionConfig.addNote(noteSeq.toString());
+                        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.drawable.msg_info, "Сохранено в Заметки Axion").show();
+                    }
                 }
                 selectedObject = null;
                 selectedObjectGroup = null;
@@ -46791,6 +46885,16 @@ public class ChatActivity extends BaseFragment implements
                     items.add("Повторить");
                     options.add(OPTION_REPEAT_MESSAGE);
                     icons.add(R.drawable.msg_forward);
+                }
+                if (org.telegram.messenger.AxionConfig.liveTranslate && selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                    items.add("Перевести (Axion)");
+                    options.add(OPTION_TRANSLATE_AXION);
+                    icons.add(R.drawable.msg_translate);
+                }
+                if (selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                    items.add("В заметки Axion");
+                    options.add(OPTION_SAVE_TO_NOTES);
+                    icons.add(R.drawable.msg_pin);
                 }
                 if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
                     items.add("Подробности");
