@@ -3439,11 +3439,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (org.telegram.messenger.AxionConfig.axionHeaderTitle) {
                     actionBar.setTitle("AxionGram", statusDrawable);
                     actionBar.setAllowOverlayTitle(true);
-                    try {
-                        if (actionBar.getTitleTextView() != null) {
-                            actionBar.getTitleTextView().setGravity(Gravity.CENTER);
-                        }
-                    } catch (Throwable ignored) {}
                 } else {
                     logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
                     logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());

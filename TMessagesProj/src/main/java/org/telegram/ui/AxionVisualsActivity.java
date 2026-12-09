@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -10,9 +11,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AxionConfig;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
@@ -25,19 +30,23 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_PREVIEW = 1;
     private static final int ID_BUBBLE_RADIUS = 2;
     private static final int ID_ANIM_SPEED = 3;
-    private static final int ID_APP_ICON = 10;
-    private static final int ID_FONT_STYLE = 11;
-    private static final int ID_AVATAR_RADIUS = 12;
     private static final int ID_AXION_HEADER = 4;
     private static final int ID_HIDE_STORIES = 5;
     private static final int ID_SMOOTH_TYPING = 6;
     private static final int ID_SHOW_SECONDS = 7;
     private static final int ID_DISABLE_NEXT_CHANNEL = 8;
     private static final int ID_SHOW_PEER_ID = 9;
+    private static final int ID_APP_ICON = 10;
+    private static final int ID_FONT_STYLE = 11;
+    private static final int ID_AVATAR_RADIUS = 12;
 
     private LinearLayout previewContainer;
+    private TextView headerPreviewTv;
+    private TextView avatarPreviewTv;
     private LinearLayout inBubble;
     private LinearLayout outBubble;
+    private TextView inTv;
+    private TextView outTv;
     private TextView timeInTv;
     private TextView timeOutTv;
 
@@ -74,16 +83,35 @@ public class AxionVisualsActivity extends UniversalFragment {
         if (previewContainer == null) {
             previewContainer = new LinearLayout(context);
             previewContainer.setOrientation(LinearLayout.VERTICAL);
-            previewContainer.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16), AndroidUtilities.dp(16));
+            previewContainer.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(14));
             GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF0E1621, 0xFF182533 });
             bg.setCornerRadius(AndroidUtilities.dp(16));
             previewContainer.setBackground(bg);
 
+            headerPreviewTv = new TextView(context);
+            headerPreviewTv.setTextColor(Color.WHITE);
+            headerPreviewTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            headerPreviewTv.setTypeface(Typeface.DEFAULT_BOLD);
+            headerPreviewTv.setPadding(AndroidUtilities.dp(2), 0, 0, AndroidUtilities.dp(10));
+            previewContainer.addView(headerPreviewTv);
+
+            LinearLayout inRow = new LinearLayout(context);
+            inRow.setOrientation(LinearLayout.HORIZONTAL);
+            inRow.setGravity(Gravity.BOTTOM);
+
+            avatarPreviewTv = new TextView(context);
+            avatarPreviewTv.setText("A");
+            avatarPreviewTv.setTextColor(Color.WHITE);
+            avatarPreviewTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            avatarPreviewTv.setTypeface(Typeface.DEFAULT_BOLD);
+            avatarPreviewTv.setGravity(Gravity.CENTER);
+            inRow.addView(avatarPreviewTv, LayoutHelper.createLinear(38, 38, 0, 0, 8, 0));
+
             inBubble = new LinearLayout(context);
             inBubble.setOrientation(LinearLayout.VERTICAL);
             inBubble.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
-            TextView inTv = new TextView(context);
-            inTv.setText("Привет! Оцени новый стиль пузырей в AxionGram");
+            inTv = new TextView(context);
+            inTv.setText("Привет! Оцени новый стиль и шрифт в AxionGram");
             inTv.setTextColor(Color.WHITE);
             inTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             inBubble.addView(inTv);
@@ -92,13 +120,14 @@ public class AxionVisualsActivity extends UniversalFragment {
             timeInTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
             timeInTv.setGravity(Gravity.RIGHT);
             inBubble.addView(timeInTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
-            previewContainer.addView(inBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, 0, 0, 48, 10));
+            inRow.addView(inBubble, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+            previewContainer.addView(inRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 28, 10));
 
             outBubble = new LinearLayout(context);
             outBubble.setOrientation(LinearLayout.VERTICAL);
             outBubble.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
-            TextView outTv = new TextView(context);
-            outTv.setText("Выглядит максимально чисто и плавно ✨");
+            outTv = new TextView(context);
+            outTv.setText("Всё меняется прямо в реальном времени ✨");
             outTv.setTextColor(Color.WHITE);
             outTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             outBubble.addView(outTv);
@@ -125,8 +154,34 @@ public class AxionVisualsActivity extends UniversalFragment {
         outBg.setCornerRadius(r);
         outBubble.setBackground(outBg);
 
+        if (avatarPreviewTv != null) {
+            GradientDrawable avBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF00C6FF, 0xFF0072FF });
+            avBg.setCornerRadius(AndroidUtilities.dp(AxionConfig.avatarRadiusDp));
+            avatarPreviewTv.setBackground(avBg);
+        }
+
+        Typeface tf = AndroidUtilities.getTypeface("fonts/rmedium.ttf");
+        Typeface tfReg = AndroidUtilities.getTypeface("fonts/rregular.ttf");
+        if (inTv != null) inTv.setTypeface(tfReg);
+        if (outTv != null) outTv.setTypeface(tfReg);
+        if (headerPreviewTv != null) {
+            headerPreviewTv.setTypeface(tf);
+            headerPreviewTv.setText(AxionConfig.axionHeaderTitle ? "AxionGram" : "Telegram");
+        }
+        if (timeInTv != null) timeInTv.setTypeface(tfReg);
+        if (timeOutTv != null) timeOutTv.setTypeface(tfReg);
+
         timeInTv.setText(AxionConfig.showSecondsInTime ? "21:48:12" : "21:48");
         timeOutTv.setText(AxionConfig.showSecondsInTime ? "21:48:35 ✓✓" : "21:48 ✓✓");
+    }
+
+    private void broadcastLiveVisualUpdate() {
+        updatePreviewStyles();
+        try {
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
+        } catch (Throwable ignored) {}
+        if (listView != null && listView.adapter != null) listView.adapter.update(true);
     }
 
     @Override
@@ -151,7 +206,36 @@ public class AxionVisualsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)").setChecked(AxionConfig.hideStories));
         items.add(UItem.asCheck(ID_DISABLE_NEXT_CHANNEL, "Отключить переход на следующий канал").setChecked(AxionConfig.disableNextChannel));
         items.add(UItem.asCheck(ID_SHOW_PEER_ID, "Отображать ID пользователя / чата").setChecked(AxionConfig.showPeerId));
-        items.add(UItem.asShadow("Все визуальные изменения сразу отображаются в предпросмотре сверху."));
+        items.add(UItem.asShadow("Все визуальные изменения применяются и отображаются в реальном времени."));
+    }
+
+    private String getAppIconLabel() {
+        for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
+            if (LauncherIconController.isEnabled(icon)) {
+                return LocaleController.getString(icon.title);
+            }
+        }
+        return "Стандарт";
+    }
+
+    private String getFontLabel() {
+        switch (AxionConfig.customFontStyle) {
+            case 1: return "Системный";
+            case 2: return "Рукописный (Casual)";
+            case 3: return "Тонкий (Light)";
+            case 4: return "Сжатый (Condensed)";
+            case 5: return "Классический (Serif)";
+            case 6: return "Хакерский (Monospace)";
+            default: return "Telegram (Roboto)";
+        }
+    }
+
+    private String getAvatarLabel() {
+        int r = AxionConfig.avatarRadiusDp;
+        if (r <= 4) return "Квадратные (4dp)";
+        if (r <= 8) return "Закруглённые (8dp)";
+        if (r <= 14) return "Мягкие (14dp)";
+        return "Круглые (21dp)";
     }
 
     private String getBubbleLabel() {
@@ -161,30 +245,6 @@ public class AxionVisualsActivity extends UniversalFragment {
         if (r == 17) return "Стандарт (17dp)";
         if (r == 20) return "iPhone (20dp)";
         return "Капля (" + r + "dp)";
-    }
-
-    private String getAppIconLabel() {
-        for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
-            if (LauncherIconController.isEnabled(icon)) {
-                return org.telegram.messenger.LocaleController.getString(icon.title);
-            }
-        }
-        return "Стандарт";
-    }
-
-    private String getFontLabel() {
-        if (AxionConfig.customFontStyle == 1) return "Системный";
-        if (AxionConfig.customFontStyle == 2) return "Классический (Serif)";
-        if (AxionConfig.customFontStyle == 3) return "Код (Monospace)";
-        return "Telegram (Roboto)";
-    }
-
-    private String getAvatarLabel() {
-        int r = AxionConfig.avatarRadiusDp;
-        if (r <= 4) return "Квадратные (4dp)";
-        if (r <= 8) return "Закруглённые (8dp)";
-        if (r <= 14) return "Мягкие (14dp)";
-        return "Круглые (21dp)";
     }
 
     private String getSpeedLabel() {
@@ -223,8 +283,7 @@ public class AxionVisualsActivity extends UniversalFragment {
         } else if (item.id == ID_SHOW_PEER_ID) {
             AxionConfig.setShowPeerId(!AxionConfig.showPeerId);
         }
-        updatePreviewStyles();
-        if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        broadcastLiveVisualUpdate();
     }
 
     private void showAppIconPicker() {
@@ -233,14 +292,14 @@ public class AxionVisualsActivity extends UniversalFragment {
         final LauncherIconController.LauncherIcon[] icons = LauncherIconController.LauncherIcon.values();
         String[] labels = new String[icons.length];
         for (int i = 0; i < icons.length; i++) {
-            labels[i] = org.telegram.messenger.LocaleController.getString(icons[i].title);
+            labels[i] = LocaleController.getString(icons[i].title);
         }
         new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Иконка приложения")
                 .setItems(labels, (d, which) -> {
                     LauncherIconController.setIcon(icons[which]);
-                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
-                    org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Иконка изменена").show();
+                    broadcastLiveVisualUpdate();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Иконка изменена").show();
                 })
                 .show();
     }
@@ -248,14 +307,22 @@ public class AxionVisualsActivity extends UniversalFragment {
     private void showFontPicker() {
         Context context = getParentActivity();
         if (context == null) return;
-        final String[] labels = new String[] { "Telegram (Roboto)", "Системный (Sans-Serif)", "Классический (Serif)", "Код (Monospace)" };
+        final String[] labels = new String[] {
+                "Telegram (Roboto)",
+                "Системный (Sans-Serif)",
+                "Рукописный (Casual)",
+                "Тонкий (Light)",
+                "Сжатый (Condensed)",
+                "Классический (Serif)",
+                "Хакерский (Monospace)"
+        };
         new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Шрифт интерфейса")
                 .setItems(labels, (d, which) -> {
                     AxionConfig.setCustomFontStyle(which);
                     AndroidUtilities.clearTypefaceCache();
-                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
-                    org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Шрифт применён").show();
+                    broadcastLiveVisualUpdate();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Шрифт применён").show();
                 })
                 .show();
     }
@@ -269,7 +336,7 @@ public class AxionVisualsActivity extends UniversalFragment {
                 .setTitle("Форма аватарок")
                 .setItems(labels, (d, which) -> {
                     AxionConfig.setAvatarRadiusDp(vals[which]);
-                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    broadcastLiveVisualUpdate();
                 })
                 .show();
     }
@@ -283,8 +350,7 @@ public class AxionVisualsActivity extends UniversalFragment {
                 .setTitle("Форма пузырей сообщений")
                 .setItems(labels, (d, which) -> {
                     AxionConfig.setCustomBubbleRadius(values[which]);
-                    updatePreviewStyles();
-                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    broadcastLiveVisualUpdate();
                 })
                 .show();
     }
@@ -298,7 +364,7 @@ public class AxionVisualsActivity extends UniversalFragment {
                 .setTitle("Скорость анимаций")
                 .setItems(labels, (d, which) -> {
                     AxionConfig.setAnimationSpeed(values[which]);
-                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    broadcastLiveVisualUpdate();
                 })
                 .show();
     }

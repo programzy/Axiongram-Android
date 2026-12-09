@@ -2506,16 +2506,20 @@ public class AndroidUtilities {
 
     public static Typeface getTypeface(String assetPath) {
         if (AxionConfig.customFontStyle > 0 && assetPath != null && assetPath.startsWith("fonts/r")) {
-            Typeface base = Typeface.SANS_SERIF;
-            if (AxionConfig.customFontStyle == 2) base = Typeface.SERIF;
-            else if (AxionConfig.customFontStyle == 3) base = Typeface.MONOSPACE;
             int style = Typeface.NORMAL;
             boolean bold = assetPath.contains("bold") || assetPath.contains("medium");
             boolean italic = assetPath.contains("italic");
             if (bold && italic) style = Typeface.BOLD_ITALIC;
             else if (bold) style = Typeface.BOLD;
             else if (italic) style = Typeface.ITALIC;
-            return Typeface.create(base, style);
+            switch (AxionConfig.customFontStyle) {
+                case 1: return Typeface.create(Typeface.SANS_SERIF, style);
+                case 2: return Typeface.create("casual", style);
+                case 3: return Typeface.create("sans-serif-light", style);
+                case 4: return Typeface.create("sans-serif-condensed", style);
+                case 5: return Typeface.create(Typeface.SERIF, style);
+                case 6: return Typeface.create(Typeface.MONOSPACE, style);
+            }
         }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {

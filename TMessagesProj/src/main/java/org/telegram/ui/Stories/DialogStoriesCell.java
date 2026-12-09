@@ -641,7 +641,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
         if (org.telegram.messenger.AxionConfig.axionHeaderTitle && TextUtils.isEmpty(currentTitle) && !hasOverlayText) {
             currentTitle = "AxionGram";
-            titleView.setGravity(Gravity.CENTER);
+            titleView.setGravity(Gravity.LEFT);
         }
         if (!hasOverlayText) {
             titleView.setText(currentTitle, animated && !LocaleController.isRTL);
