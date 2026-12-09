@@ -51,6 +51,8 @@ public class AxionConfig {
     public static boolean iphoneBubbles = false;
     public static int bubbleRadius = 17;
     public static float animationSpeed = 1.0f;
+    public static int customFontStyle = 0;
+    public static int avatarRadiusDp = 21;
     public static boolean hideStories = false;
     public static boolean axionHeaderTitle = true;
 
@@ -111,6 +113,8 @@ public class AxionConfig {
                 iphoneBubbles = preferences.getBoolean("iphoneBubbles", false);
                 bubbleRadius = preferences.getInt("bubbleRadius", iphoneBubbles ? 20 : 17);
                 animationSpeed = preferences.getFloat("animationSpeed", 1.0f);
+                customFontStyle = preferences.getInt("customFontStyle", 0);
+                avatarRadiusDp = preferences.getInt("avatarRadiusDp", 21);
                 hideStories = preferences.getBoolean("hideStories", false);
                 axionHeaderTitle = preferences.getBoolean("axionHeaderTitle", true);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
@@ -197,6 +201,24 @@ public class AxionConfig {
     public static long scaleAnimDuration(long ms) {
         if (animationSpeed <= 1.05f) return ms;
         return Math.max(40L, Math.round(ms / animationSpeed));
+    }
+    public static void setCustomFontStyle(int style) {
+        customFontStyle = style;
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("customFontStyle", style).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static void setAvatarRadiusDp(int dpVal) {
+        avatarRadiusDp = dpVal;
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("avatarRadiusDp", dpVal).apply();
+            }
+        } catch (Exception ignored) {}
     }
     public static void setHideStories(boolean value) { hideStories = value; save("hideStories", value); }
     public static void setAxionHeaderTitle(boolean value) { axionHeaderTitle = value; save("axionHeaderTitle", value); }

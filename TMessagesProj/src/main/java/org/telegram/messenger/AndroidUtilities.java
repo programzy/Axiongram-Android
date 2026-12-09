@@ -2498,7 +2498,25 @@ public class AndroidUtilities {
         return result;
     }
 
+    public static void clearTypefaceCache() {
+        synchronized (typefaceCache) {
+            typefaceCache.clear();
+        }
+    }
+
     public static Typeface getTypeface(String assetPath) {
+        if (AxionConfig.customFontStyle > 0 && assetPath != null && assetPath.startsWith("fonts/r")) {
+            Typeface base = Typeface.SANS_SERIF;
+            if (AxionConfig.customFontStyle == 2) base = Typeface.SERIF;
+            else if (AxionConfig.customFontStyle == 3) base = Typeface.MONOSPACE;
+            int style = Typeface.NORMAL;
+            boolean bold = assetPath.contains("bold") || assetPath.contains("medium");
+            boolean italic = assetPath.contains("italic");
+            if (bold && italic) style = Typeface.BOLD_ITALIC;
+            else if (bold) style = Typeface.BOLD;
+            else if (italic) style = Typeface.ITALIC;
+            return Typeface.create(base, style);
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {

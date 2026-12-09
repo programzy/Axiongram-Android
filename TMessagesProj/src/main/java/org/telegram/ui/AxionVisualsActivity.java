@@ -25,6 +25,9 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_PREVIEW = 1;
     private static final int ID_BUBBLE_RADIUS = 2;
     private static final int ID_ANIM_SPEED = 3;
+    private static final int ID_APP_ICON = 10;
+    private static final int ID_FONT_STYLE = 11;
+    private static final int ID_AVATAR_RADIUS = 12;
     private static final int ID_AXION_HEADER = 4;
     private static final int ID_HIDE_STORIES = 5;
     private static final int ID_SMOOTH_TYPING = 6;
@@ -135,6 +138,9 @@ public class AxionVisualsActivity extends UniversalFragment {
         }
 
         items.add(UItem.asHeader("Стиль чатов и анимации"));
+        items.add(UItem.asButton(ID_APP_ICON, R.drawable.msg_settings_old, "Иконка приложения", getAppIconLabel()));
+        items.add(UItem.asButton(ID_FONT_STYLE, R.drawable.msg_edit, "Шрифт интерфейса", getFontLabel()));
+        items.add(UItem.asButton(ID_AVATAR_RADIUS, R.drawable.settings_account, "Форма аватарок", getAvatarLabel()));
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.settings_chat, "Форма пузырей сообщений", getBubbleLabel()));
         items.add(UItem.asButton(ID_ANIM_SPEED, R.drawable.settings_power, "Скорость анимаций", getSpeedLabel()));
         items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
@@ -157,6 +163,30 @@ public class AxionVisualsActivity extends UniversalFragment {
         return "Капля (" + r + "dp)";
     }
 
+    private String getAppIconLabel() {
+        for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
+            if (LauncherIconController.isEnabled(icon)) {
+                return org.telegram.messenger.LocaleController.getString(icon.title);
+            }
+        }
+        return "Стандарт";
+    }
+
+    private String getFontLabel() {
+        if (AxionConfig.customFontStyle == 1) return "Системный";
+        if (AxionConfig.customFontStyle == 2) return "Классический (Serif)";
+        if (AxionConfig.customFontStyle == 3) return "Код (Monospace)";
+        return "Telegram (Roboto)";
+    }
+
+    private String getAvatarLabel() {
+        int r = AxionConfig.avatarRadiusDp;
+        if (r <= 4) return "Квадратные (4dp)";
+        if (r <= 8) return "Закруглённые (8dp)";
+        if (r <= 14) return "Мягкие (14dp)";
+        return "Круглые (21dp)";
+    }
+
     private String getSpeedLabel() {
         if (AxionConfig.animationSpeed >= 1.9f) return "Молниеносная (2.0x)";
         if (AxionConfig.animationSpeed >= 1.4f) return "Быстрая (1.5x)";
@@ -165,7 +195,16 @@ public class AxionVisualsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == ID_BUBBLE_RADIUS) {
+        if (item.id == ID_APP_ICON) {
+            showAppIconPicker();
+            return;
+        } else if (item.id == ID_FONT_STYLE) {
+            showFontPicker();
+            return;
+        } else if (item.id == ID_AVATAR_RADIUS) {
+            showAvatarPicker();
+            return;
+        } else if (item.id == ID_BUBBLE_RADIUS) {
             showBubblePicker();
             return;
         } else if (item.id == ID_ANIM_SPEED) {
@@ -186,6 +225,53 @@ public class AxionVisualsActivity extends UniversalFragment {
         }
         updatePreviewStyles();
         if (listView != null && listView.adapter != null) listView.adapter.update(true);
+    }
+
+    private void showAppIconPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final LauncherIconController.LauncherIcon[] icons = LauncherIconController.LauncherIcon.values();
+        String[] labels = new String[icons.length];
+        for (int i = 0; i < icons.length; i++) {
+            labels[i] = org.telegram.messenger.LocaleController.getString(icons[i].title);
+        }
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Иконка приложения")
+                .setItems(labels, (d, which) -> {
+                    LauncherIconController.setIcon(icons[which]);
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Иконка изменена").show();
+                })
+                .show();
+    }
+
+    private void showFontPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Telegram (Roboto)", "Системный (Sans-Serif)", "Классический (Serif)", "Код (Monospace)" };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Шрифт интерфейса")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setCustomFontStyle(which);
+                    AndroidUtilities.clearTypefaceCache();
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Шрифт применён").show();
+                })
+                .show();
+    }
+
+    private void showAvatarPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Круглые (21dp)", "Мягкие (14dp)", "Закруглённые (8dp)", "Квадратные (4dp)" };
+        final int[] vals = new int[] { 21, 14, 8, 4 };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Форма аватарок")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setAvatarRadiusDp(vals[which]);
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                })
+                .show();
     }
 
     private void showBubblePicker() {

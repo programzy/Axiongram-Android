@@ -47277,6 +47277,41 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_EDIT);
                     icons.add(R.drawable.msg_edit);
                 }
+                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())))) {
+                    items.add("История изменений");
+                    options.add(OPTION_VIEW_EDIT_HISTORY);
+                    icons.add(R.drawable.msg_log);
+                }
+                if (org.telegram.messenger.AxionConfig.localMessageEdit && selectedObject != null && selectedObject.messageOwner != null && (selectedObject.type == 0 || selectedObject.caption != null)) {
+                    items.add("Изменить (локально)");
+                    options.add(OPTION_LOCAL_EDIT);
+                    icons.add(R.drawable.msg_edit);
+                }
+                if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
+                    items.add("Повторить");
+                    options.add(OPTION_REPEAT_MESSAGE);
+                    icons.add(R.drawable.msg_forward);
+                }
+                if (org.telegram.messenger.AxionConfig.liveTranslate && selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                    items.add("Перевести (Axion)");
+                    options.add(OPTION_TRANSLATE_AXION);
+                    icons.add(R.drawable.msg_translate);
+                }
+                if (selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                    items.add("В заметки Axion");
+                    options.add(OPTION_SAVE_TO_NOTES);
+                    icons.add(R.drawable.msg_pin);
+                }
+                if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
+                    items.add("Подробности");
+                    options.add(OPTION_MESSAGE_DETAILS);
+                    icons.add(R.drawable.msg_info);
+                }
+                if (org.telegram.messenger.AxionConfig.localDeleteMessage && selectedObject != null) {
+                    items.add("Скрыть локально");
+                    options.add(OPTION_LOCAL_DELETE);
+                    icons.add(R.drawable.msg_delete);
+                }
                 if (ChatObject.isMonoForum(currentChat) && selectedObject.getGroupId() == 0 && selectedObjectGroup == null && message != null && message.messageOwner != null && message.messageOwner.suggested_post == null && message.messageOwner.action == null) {
                     items.add(LocaleController.getString(R.string.EditOfferAdd));
                     options.add(OPTION_SUGGESTION_ADD_OFFER);
@@ -47319,6 +47354,41 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.Copy));
                     options.add(OPTION_COPY);
                     icons.add(R.drawable.msg_copy);
+                }
+                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())))) {
+                    items.add("История изменений");
+                    options.add(OPTION_VIEW_EDIT_HISTORY);
+                    icons.add(R.drawable.msg_log);
+                }
+                if (org.telegram.messenger.AxionConfig.localMessageEdit && selectedObject != null && selectedObject.messageOwner != null && (selectedObject.type == 0 || selectedObject.caption != null)) {
+                    items.add("Изменить (локально)");
+                    options.add(OPTION_LOCAL_EDIT);
+                    icons.add(R.drawable.msg_edit);
+                }
+                if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
+                    items.add("Повторить");
+                    options.add(OPTION_REPEAT_MESSAGE);
+                    icons.add(R.drawable.msg_forward);
+                }
+                if (org.telegram.messenger.AxionConfig.liveTranslate && selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                    items.add("Перевести (Axion)");
+                    options.add(OPTION_TRANSLATE_AXION);
+                    icons.add(R.drawable.msg_translate);
+                }
+                if (selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                    items.add("В заметки Axion");
+                    options.add(OPTION_SAVE_TO_NOTES);
+                    icons.add(R.drawable.msg_pin);
+                }
+                if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
+                    items.add("Подробности");
+                    options.add(OPTION_MESSAGE_DETAILS);
+                    icons.add(R.drawable.msg_info);
+                }
+                if (org.telegram.messenger.AxionConfig.localDeleteMessage && selectedObject != null) {
+                    items.add("Скрыть локально");
+                    options.add(OPTION_LOCAL_DELETE);
+                    icons.add(R.drawable.msg_delete);
                 }
                 if (!isThreadChat() && chatMode != MODE_SCHEDULED && currentChat != null && primaryMessage != null && (currentChat.has_link || primaryMessage.hasReplies()) && currentChat.megagroup && primaryMessage.canViewThread()) {
                     if (primaryMessage.hasReplies()) {

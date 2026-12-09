@@ -29,14 +29,17 @@ jobs:
         with:
           packages: "build-tools;36.0.0 ndk;27.2.12479018 platforms;android-36 cmake;3.22.1"
 
-      - name: Cache Gradle packages
+      - name: Cache Gradle & NDK C++ build
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            TMessagesProj/.cxx
+            TMessagesProj/build/intermediates/cxx
+          key: ${{ runner.os }}-arm64-${{ hashFiles('**/*.gradle*', '**/CMakeLists.txt', '**/gradle-wrapper.properties') }}
           restore-keys: |
+            ${{ runner.os }}-arm64-
             ${{ runner.os }}-gradle-
 
       - name: Configure Gradle
