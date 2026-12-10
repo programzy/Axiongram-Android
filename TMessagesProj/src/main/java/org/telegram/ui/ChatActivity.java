@@ -5607,6 +5607,16 @@ public class ChatActivity extends BaseFragment implements
             }
 
 
+            private org.telegram.ui.Components.SnowflakesEffect axionSnowflakesEffect;
+
+            private void drawAxionSnow(Canvas canvas) {
+                if (!org.telegram.messenger.AxionConfig.chatSnow) return;
+                if (axionSnowflakesEffect == null) {
+                    axionSnowflakesEffect = new org.telegram.ui.Components.SnowflakesEffect(1);
+                }
+                axionSnowflakesEffect.onDraw(this, canvas);
+            }
+
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 drawLaterRoundProgressCell = null;
@@ -5625,11 +5635,13 @@ public class ChatActivity extends BaseFragment implements
                     }
                     canvas.translate(0, drawingChatListViewYoffset = -pullingDownOffset - transitionOffset);
                     drawChatBackgroundElements(canvas);
+                    drawAxionSnow(canvas);
                     super.dispatchDraw(canvas);
                     drawChatForegroundElements(canvas);
                     canvas.restoreToCount(restoreToCount);
                 } else {
                     drawChatBackgroundElements(canvas);
+                    drawAxionSnow(canvas);
                     super.dispatchDraw(canvas);
                     drawChatForegroundElements(canvas);
                 }

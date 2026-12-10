@@ -55,6 +55,8 @@ public class AxionConfig {
     public static int avatarRadiusDp = 21;
     public static boolean hideStories = false;
     public static boolean axionHeaderTitle = true;
+    public static boolean chatSnow = false;
+    public static int idColorIndex = 0;
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -117,6 +119,8 @@ public class AxionConfig {
                 avatarRadiusDp = preferences.getInt("avatarRadiusDp", 21);
                 hideStories = preferences.getBoolean("hideStories", false);
                 axionHeaderTitle = preferences.getBoolean("axionHeaderTitle", true);
+                chatSnow = preferences.getBoolean("chatSnow", false);
+                idColorIndex = preferences.getInt("idColorIndex", 0);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
@@ -222,6 +226,35 @@ public class AxionConfig {
     }
     public static void setHideStories(boolean value) { hideStories = value; save("hideStories", value); }
     public static void setAxionHeaderTitle(boolean value) { axionHeaderTitle = value; save("axionHeaderTitle", value); }
+    public static void setChatSnow(boolean value) { chatSnow = value; save("chatSnow", value); }
+    public static void setHidePhone(boolean value) { hidePhone = value; save("hidePhone", value); }
+    public static void setIdColorIndex(int idx) {
+        idColorIndex = Math.max(0, Math.min(4, idx));
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("idColorIndex", idColorIndex).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static int getIdColorInt() {
+        switch (idColorIndex) {
+            case 1: return 0xFF5CA0D3;
+            case 2: return 0xFF6BC279;
+            case 3: return 0xFFA78BFA;
+            case 4: return 0xFF00D2FF;
+            default: return 0xFF8E9AA0;
+        }
+    }
+    public static String getIdColorName() {
+        switch (idColorIndex) {
+            case 1: return "Спокойный синий";
+            case 2: return "Мятный зелёный";
+            case 3: return "Нежный фиолетовый";
+            case 4: return "Яркий циан";
+            default: return "Мягкий серый";
+        }
+    }
 
     public static void incStat(String key) {
         try {

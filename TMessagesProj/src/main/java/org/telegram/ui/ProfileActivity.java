@@ -13745,7 +13745,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 if (org.telegram.messenger.AxionConfig.showPeerId && user != null && user.id != 0) {
                                     int start = ssb.length();
                                     ssb.append("  [ID: ").append(String.valueOf(user.id)).append("]");
-                                    ssb.setSpan(new ForegroundColorSpan(0xFF00D2FF), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                    ssb.setSpan(new ForegroundColorSpan(org.telegram.messenger.AxionConfig.getIdColorInt()), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                     ssb.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 }
                                 text = ssb;

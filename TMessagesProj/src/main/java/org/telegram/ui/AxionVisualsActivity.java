@@ -39,6 +39,9 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_APP_ICON = 10;
     private static final int ID_FONT_STYLE = 11;
     private static final int ID_AVATAR_RADIUS = 12;
+    private static final int ID_CHAT_SNOW = 13;
+    private static final int ID_ID_COLOR = 14;
+    private static final int ID_HIDE_PHONE = 15;
 
     private LinearLayout previewContainer;
     private TextView headerPreviewTv;
@@ -200,12 +203,15 @@ public class AxionVisualsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_ANIM_SPEED, R.drawable.settings_power, "Скорость анимаций", getSpeedLabel()));
         items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)").setChecked(AxionConfig.showSecondsInTime));
+        items.add(UItem.asCheck(ID_CHAT_SNOW, "Снег в чатах").setChecked(AxionConfig.chatSnow));
 
-        items.add(UItem.asHeader("Главный экран и элементы"));
+        items.add(UItem.asHeader("Главный экран, профиль и приватность"));
         items.add(UItem.asCheck(ID_AXION_HEADER, "Заголовок «AxionGram» вместо Telegram").setChecked(AxionConfig.axionHeaderTitle));
         items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)").setChecked(AxionConfig.hideStories));
         items.add(UItem.asCheck(ID_DISABLE_NEXT_CHANNEL, "Отключить переход на следующий канал").setChecked(AxionConfig.disableNextChannel));
         items.add(UItem.asCheck(ID_SHOW_PEER_ID, "Отображать ID пользователя / чата").setChecked(AxionConfig.showPeerId));
+        items.add(UItem.asButton(ID_ID_COLOR, R.drawable.msg_palette, "Цвет ID в профиле", AxionConfig.getIdColorName()));
+        items.add(UItem.asCheck(ID_HIDE_PHONE, "Режим стримера (скрывать номер)").setChecked(AxionConfig.hidePhone));
         items.add(UItem.asShadow("Все визуальные изменения применяются и отображаются в реальном времени."));
     }
 
@@ -282,8 +288,35 @@ public class AxionVisualsActivity extends UniversalFragment {
             AxionConfig.setDisableNextChannel(!AxionConfig.disableNextChannel);
         } else if (item.id == ID_SHOW_PEER_ID) {
             AxionConfig.setShowPeerId(!AxionConfig.showPeerId);
+        } else if (item.id == ID_CHAT_SNOW) {
+            AxionConfig.setChatSnow(!AxionConfig.chatSnow);
+        } else if (item.id == ID_ID_COLOR) {
+            showIdColorPicker();
+            return;
+        } else if (item.id == ID_HIDE_PHONE) {
+            AxionConfig.setHidePhone(!AxionConfig.hidePhone);
         }
         broadcastLiveVisualUpdate();
+    }
+
+    private void showIdColorPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] {
+                "Мягкий серый (по умолчанию)",
+                "Спокойный синий",
+                "Мятный зелёный",
+                "Нежный фиолетовый",
+                "Яркий циан"
+        };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Цвет ID в профиле")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setIdColorIndex(which);
+                    broadcastLiveVisualUpdate();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Цвет ID обновлён").show();
+                })
+                .show();
     }
 
     private void showAppIconPicker() {
