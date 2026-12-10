@@ -227,7 +227,6 @@ public class AxionConfig {
     public static void setHideStories(boolean value) { hideStories = value; save("hideStories", value); }
     public static void setAxionHeaderTitle(boolean value) { axionHeaderTitle = value; save("axionHeaderTitle", value); }
     public static void setChatSnow(boolean value) { chatSnow = value; save("chatSnow", value); }
-    public static void setHidePhone(boolean value) { hidePhone = value; save("hidePhone", value); }
     public static void setIdColorIndex(int idx) {
         idColorIndex = Math.max(0, Math.min(4, idx));
         try {
