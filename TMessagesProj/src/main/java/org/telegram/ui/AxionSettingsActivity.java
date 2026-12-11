@@ -31,6 +31,7 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_ACTIVITY_CENTER = 105;
     private static final int ID_STATS = 106;
     private static final int ID_VISUALS = 109;
+    private static final int ID_ABOUT_MOD = 110;
     private static final int ID_DISABLE_NEXT_CHANNEL = 30;
     private static final int ID_IPHONE_BUBBLES = 31;
     private static final int ID_HIDE_STORIES = 32;
@@ -99,6 +100,7 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
         items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v1.9.0"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -248,6 +250,29 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(unDesc));
     }
 
+    private void showAboutModDialog() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("AxionGram v1.9.0")
+                .setMessage(
+                        "Кастомный Android-клиент Telegram с акцентом на визуал, приватность и удобство:\n\n" +
+                        "• Режим призрака и стримера (скрытие номера, чтения, набора)\n" +
+                        "• Анти-удаление и история изменений сообщений\n" +
+                        "• Живой визуал: шрифты, скругление и обводка аватарок, Glass-пузыри, частицы в чатах, Privacy Blur\n" +
+                        "• Локальный Premium, заметки и диагностика AxionLogger\n\n" +
+                        "База Telegram: 13.2.2 (arm64-v8a)\nКанал: @axion_gram"
+                )
+                .setPositiveButton("Наш Telegram-канал", (d, w) -> {
+                    org.telegram.messenger.browser.Browser.openUrl(context, "https://t.me/axion_gram");
+                })
+                .setNeutralButton("GitHub Releases", (d, w) -> {
+                    org.telegram.messenger.browser.Browser.openUrl(context, "https://github.com/programzy/Axiongram-Android/releases");
+                })
+                .setNegativeButton("Закрыть", null)
+                .show();
+    }
+
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == ID_PLUGIN_MARKET) {
@@ -273,6 +298,9 @@ public class AxionSettingsActivity extends UniversalFragment {
             return;
         } else if (item.id == ID_VISUALS) {
             presentFragment(new AxionVisualsActivity());
+            return;
+        } else if (item.id == ID_ABOUT_MOD) {
+            showAboutModDialog();
             return;
         } else if (item.id == ID_IPHONE_BUBBLES) {
             AxionConfig.setIphoneBubbles(!AxionConfig.iphoneBubbles);

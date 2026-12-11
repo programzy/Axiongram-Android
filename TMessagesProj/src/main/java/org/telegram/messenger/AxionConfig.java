@@ -57,6 +57,10 @@ public class AxionConfig {
     public static boolean axionHeaderTitle = true;
     public static boolean chatSnow = false;
     public static int idColorIndex = 0;
+    public static int particleEffect = 0;
+    public static int avatarGlowStyle = 0;
+    public static boolean privacyBlur = false;
+    public static int bubbleAlpha = 100;
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -121,6 +125,10 @@ public class AxionConfig {
                 axionHeaderTitle = preferences.getBoolean("axionHeaderTitle", true);
                 chatSnow = preferences.getBoolean("chatSnow", false);
                 idColorIndex = preferences.getInt("idColorIndex", 0);
+                particleEffect = preferences.getInt("particleEffect", chatSnow ? 1 : 0);
+                avatarGlowStyle = preferences.getInt("avatarGlowStyle", 0);
+                privacyBlur = preferences.getBoolean("privacyBlur", false);
+                bubbleAlpha = preferences.getInt("bubbleAlpha", 100);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
@@ -226,7 +234,73 @@ public class AxionConfig {
     }
     public static void setHideStories(boolean value) { hideStories = value; save("hideStories", value); }
     public static void setAxionHeaderTitle(boolean value) { axionHeaderTitle = value; save("axionHeaderTitle", value); }
-    public static void setChatSnow(boolean value) { chatSnow = value; save("chatSnow", value); }
+    public static void setChatSnow(boolean value) {
+        chatSnow = value;
+        save("chatSnow", value);
+        setParticleEffect(value ? 1 : 0);
+    }
+    public static void setParticleEffect(int type) {
+        particleEffect = Math.max(0, Math.min(4, type));
+        chatSnow = (particleEffect == 1);
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("particleEffect", particleEffect).putBoolean("chatSnow", chatSnow).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getParticleEffectName() {
+        switch (particleEffect) {
+            case 1: return "Снег";
+            case 2: return "Неоновые искры";
+            case 3: return "Дождь";
+            case 4: return "Сакура";
+            default: return "Выкл";
+        }
+    }
+    public static void setAvatarGlowStyle(int style) {
+        avatarGlowStyle = Math.max(0, Math.min(4, style));
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("avatarGlowStyle", avatarGlowStyle).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getAvatarGlowName() {
+        switch (avatarGlowStyle) {
+            case 1: return "Неон циан";
+            case 2: return "Фиолетовый";
+            case 3: return "Золото";
+            case 4: return "Изумруд";
+            default: return "Выкл";
+        }
+    }
+    public static int getAvatarGlowColor() {
+        switch (avatarGlowStyle) {
+            case 1: return 0xFF00D2FF;
+            case 2: return 0xFFA855F7;
+            case 3: return 0xFFFFB703;
+            case 4: return 0xFF10B981;
+            default: return 0;
+        }
+    }
+    public static void setPrivacyBlur(boolean value) { privacyBlur = value; save("privacyBlur", value); }
+    public static void setBubbleAlpha(int alpha) {
+        bubbleAlpha = Math.max(45, Math.min(100, alpha));
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("bubbleAlpha", bubbleAlpha).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getBubbleAlphaName() {
+        if (bubbleAlpha <= 58) return "Сильный Glass (55%)";
+        if (bubbleAlpha <= 75) return "Glass (70%)";
+        if (bubbleAlpha <= 90) return "Лёгкий (85%)";
+        return "Обычный (100%)";
+    }
     public static void setIdColorIndex(int idx) {
         idColorIndex = Math.max(0, Math.min(4, idx));
         try {

@@ -13182,6 +13182,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 avatarImage.setImageCoords(photoImage.getImageX() + dp(7), photoImage.getImageY() + dp(7), dp(26) * scale, dp(26) * scale);
                 avatarImage.setAlpha(avatarAlpha);
                 avatarImage.draw(canvas);
+                drawAxionAvatarGlow(canvas, avatarImage);
                 avatarImage.setImageCoords(wasX, wasY, wasWidth, wasHeight);
                 avatarImage.setAlpha(wasAlpha);
                 avatarImage.setVisible(wasVisible, false);
@@ -17939,7 +17940,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 //                    currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams);
 //                } else {
                 currentSelectedBackgroundAlpha = 0;
-                currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
+                currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal * (org.telegram.messenger.AxionConfig.bubbleAlpha / 100f)));
                 currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
 //                }
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
@@ -17948,7 +17949,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             } else {
                 if (isHighlightedAnimated) {
-                    currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
+                    currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal * (org.telegram.messenger.AxionConfig.bubbleAlpha / 100f)));
                     currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
                     currentSelectedBackgroundAlpha = getHighlightAlpha();
                     if (currentPosition == null) {
@@ -17956,7 +17957,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams);
                     }
                 } else if (selectedBackgroundProgress != 0 && (currentMessageObject == null || !currentMessageObject.preview) && !(currentMessagesGroup != null && currentMessagesGroup.isDocuments)) {
-                    currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
+                    currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal * (org.telegram.messenger.AxionConfig.bubbleAlpha / 100f)));
                     currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
                     currentSelectedBackgroundAlpha = selectedBackgroundProgress;
                     currentBackgroundSelectedDrawable.setAlpha((int) (currentSelectedBackgroundAlpha * alphaInternal * 255));
@@ -17978,7 +17979,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                     } else {
                         currentSelectedBackgroundAlpha = 0;
-                        currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
+                        currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal * (org.telegram.messenger.AxionConfig.bubbleAlpha / 100f)));
                         currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
                     }
                 }
@@ -19157,6 +19158,28 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return bottom;
     }
 
+    private Paint axionAvatarGlowPaint;
+
+    private void drawAxionAvatarGlow(Canvas canvas, ImageReceiver img) {
+        int glowColor = org.telegram.messenger.AxionConfig.getAvatarGlowColor();
+        if (glowColor == 0 || img == null || canvas == null) return;
+        if (axionAvatarGlowPaint == null) {
+            axionAvatarGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            axionAvatarGlowPaint.setStyle(Paint.Style.STROKE);
+        }
+        float x = img.getImageX();
+        float y = img.getImageY();
+        float w = img.getImageWidth();
+        float h = img.getImageHeight();
+        if (w <= 0 || h <= 0) return;
+        float rad = Math.min(w / 2f, dp(org.telegram.messenger.AxionConfig.avatarRadiusDp));
+        axionAvatarGlowPaint.setColor(glowColor);
+        axionAvatarGlowPaint.setAlpha((int) (200 * img.getAlpha()));
+        axionAvatarGlowPaint.setStrokeWidth(dp(1.8f));
+        AndroidUtilities.rectTmp.set(x, y, x + w, y + h);
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, rad, rad, axionAvatarGlowPaint);
+    }
+
     public void drawBackground(Canvas canvas, int left, int top, int right, int bottom, boolean pinnedTop, boolean pinnedBottom, boolean selected, int keyboardHeight) {
         if (currentMessageObject != null && currentMessageObject.isOutOwner()) {
             if (!mediaBackground && !pinnedBottom) {
@@ -19194,7 +19217,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentBackgroundShadowDrawable.draw(canvas);
                 currentBackgroundShadowDrawable.setAlpha(255);
             }
-            currentBackgroundDrawable.setAlpha((int) (getAlpha() * 255));
+            currentBackgroundDrawable.setAlpha((int) (getAlpha() * 255 * (org.telegram.messenger.AxionConfig.bubbleAlpha / 100f)));
             currentBackgroundDrawable.setBounds(left, top, right, bottom);
             currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
             currentBackgroundDrawable.setAlpha(255);
@@ -19395,6 +19418,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 avatarImage.setAlpha(avatarAlpha);
                 avatarImage.draw(canvas);
+                drawAxionAvatarGlow(canvas, avatarImage);
                 avatarImage.setImageCoords(wasX, wasY, wasWidth, wasHeight);
                 avatarImage.setAlpha(wasAlpha);
                 avatarImage.setVisible(wasVisible, false);

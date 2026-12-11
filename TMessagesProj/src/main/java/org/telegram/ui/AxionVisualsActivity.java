@@ -42,6 +42,9 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_CHAT_SNOW = 13;
     private static final int ID_ID_COLOR = 14;
     private static final int ID_HIDE_PHONE = 15;
+    private static final int ID_AVATAR_GLOW = 16;
+    private static final int ID_BUBBLE_ALPHA = 17;
+    private static final int ID_PRIVACY_BLUR = 18;
 
     private LinearLayout previewContainer;
     private TextView headerPreviewTv;
@@ -148,18 +151,25 @@ public class AxionVisualsActivity extends UniversalFragment {
     private void updatePreviewStyles() {
         if (inBubble == null || outBubble == null) return;
         float r = AndroidUtilities.dp(AxionConfig.bubbleRadius);
+        int bAlpha = Math.round(255f * (AxionConfig.bubbleAlpha / 100f));
         GradientDrawable inBg = new GradientDrawable();
         inBg.setColor(0xFF212D3B);
+        inBg.setAlpha(bAlpha);
         inBg.setCornerRadius(r);
         inBubble.setBackground(inBg);
 
         GradientDrawable outBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF2B5278, 0xFF2366A8 });
+        outBg.setAlpha(bAlpha);
         outBg.setCornerRadius(r);
         outBubble.setBackground(outBg);
 
         if (avatarPreviewTv != null) {
             GradientDrawable avBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { 0xFF00C6FF, 0xFF0072FF });
             avBg.setCornerRadius(AndroidUtilities.dp(AxionConfig.avatarRadiusDp));
+            int glow = AxionConfig.getAvatarGlowColor();
+            if (glow != 0) {
+                avBg.setStroke(AndroidUtilities.dp(2), glow);
+            }
             avatarPreviewTv.setBackground(avBg);
         }
 
@@ -199,11 +209,13 @@ public class AxionVisualsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_APP_ICON, R.drawable.msg_settings_old, "Иконка приложения", getAppIconLabel()));
         items.add(UItem.asButton(ID_FONT_STYLE, R.drawable.msg_edit, "Шрифт интерфейса", getFontLabel()));
         items.add(UItem.asButton(ID_AVATAR_RADIUS, R.drawable.settings_account, "Форма аватарок", getAvatarLabel()));
+        items.add(UItem.asButton(ID_AVATAR_GLOW, R.drawable.msg_palette, "Обводка аватарок (свечение)", AxionConfig.getAvatarGlowName()));
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.settings_chat, "Форма пузырей сообщений", getBubbleLabel()));
+        items.add(UItem.asButton(ID_BUBBLE_ALPHA, R.drawable.msg_theme, "Прозрачность пузырей (Glass)", AxionConfig.getBubbleAlphaName()));
         items.add(UItem.asButton(ID_ANIM_SPEED, R.drawable.settings_power, "Скорость анимаций", getSpeedLabel()));
         items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)").setChecked(AxionConfig.showSecondsInTime));
-        items.add(UItem.asCheck(ID_CHAT_SNOW, "Снег в чатах").setChecked(AxionConfig.chatSnow));
+        items.add(UItem.asButton(ID_CHAT_SNOW, R.drawable.msg_theme, "Эффект частиц в чатах (снег и др.)", AxionConfig.getParticleEffectName()));
 
         items.add(UItem.asHeader("Главный экран, профиль и приватность"));
         items.add(UItem.asCheck(ID_AXION_HEADER, "Заголовок «AxionGram» вместо Telegram").setChecked(AxionConfig.axionHeaderTitle));
@@ -212,6 +224,7 @@ public class AxionVisualsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_SHOW_PEER_ID, "Отображать ID пользователя / чата").setChecked(AxionConfig.showPeerId));
         items.add(UItem.asButton(ID_ID_COLOR, R.drawable.msg_palette, "Цвет ID в профиле", AxionConfig.getIdColorName()));
         items.add(UItem.asCheck(ID_HIDE_PHONE, "Режим стримера (скрывать номер)").setChecked(AxionConfig.hidePhone));
+        items.add(UItem.asCheck(ID_PRIVACY_BLUR, "Скрывать экран в фоне (Privacy Blur)").setChecked(AxionConfig.privacyBlur));
         items.add(UItem.asShadow("Все визуальные изменения применяются и отображаются в реальном времени."));
     }
 
@@ -289,7 +302,16 @@ public class AxionVisualsActivity extends UniversalFragment {
         } else if (item.id == ID_SHOW_PEER_ID) {
             AxionConfig.setShowPeerId(!AxionConfig.showPeerId);
         } else if (item.id == ID_CHAT_SNOW) {
-            AxionConfig.setChatSnow(!AxionConfig.chatSnow);
+            showParticlesPicker();
+            return;
+        } else if (item.id == ID_AVATAR_GLOW) {
+            showAvatarGlowPicker();
+            return;
+        } else if (item.id == ID_BUBBLE_ALPHA) {
+            showBubbleAlphaPicker();
+            return;
+        } else if (item.id == ID_PRIVACY_BLUR) {
+            AxionConfig.setPrivacyBlur(!AxionConfig.privacyBlur);
         } else if (item.id == ID_ID_COLOR) {
             showIdColorPicker();
             return;
@@ -297,6 +319,47 @@ public class AxionVisualsActivity extends UniversalFragment {
             AxionConfig.setHidePhone(!AxionConfig.hidePhone);
         }
         broadcastLiveVisualUpdate();
+    }
+
+    private void showParticlesPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Выкл", "❄️ Снег", "✨ Неоновые искры", "🌧️ Дождь", "🌸 Сакура" };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Эффект частиц в чатах")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setParticleEffect(which);
+                    broadcastLiveVisualUpdate();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Эффект: " + AxionConfig.getParticleEffectName()).show();
+                })
+                .show();
+    }
+
+    private void showAvatarGlowPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Выкл", "Неон циан", "Фиолетовый", "Золото", "Изумруд" };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Обводка аватарок")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setAvatarGlowStyle(which);
+                    broadcastLiveVisualUpdate();
+                })
+                .show();
+    }
+
+    private void showBubbleAlphaPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Обычный (100%)", "Лёгкий (85%)", "Glass (70%)", "Сильный Glass (55%)" };
+        final int[] vals = new int[] { 100, 85, 70, 55 };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Прозрачность пузырей")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setBubbleAlpha(vals[which]);
+                    broadcastLiveVisualUpdate();
+                })
+                .show();
     }
 
     private void showIdColorPicker() {

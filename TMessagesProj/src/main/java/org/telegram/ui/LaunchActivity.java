@@ -6921,9 +6921,45 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         voipLaunchedInBackground = false;
     }
 
+    private android.view.View axionPrivacyOverlay;
+
+    private void updateAxionPrivacyOverlay(boolean show) {
+        try {
+            android.view.ViewGroup decor = getWindow() != null && getWindow().getDecorView() instanceof android.view.ViewGroup
+                    ? (android.view.ViewGroup) getWindow().getDecorView() : null;
+            if (decor == null) return;
+            if (show && org.telegram.messenger.AxionConfig.privacyBlur) {
+                if (axionPrivacyOverlay == null) {
+                    android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+                    box.setBackgroundColor(0xF50B0F17);
+                    android.widget.TextView tv = new android.widget.TextView(this);
+                    tv.setText("AxionGram\n🔒 Контент скрыт");
+                    tv.setTextColor(0xFF00D2FF);
+                    tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18);
+                    tv.setGravity(android.view.Gravity.CENTER);
+                    tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                    box.addView(tv, new android.widget.FrameLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.Gravity.CENTER));
+                    axionPrivacyOverlay = box;
+                }
+                if (axionPrivacyOverlay.getParent() == null) {
+                    decor.addView(axionPrivacyOverlay, new android.view.ViewGroup.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                }
+                axionPrivacyOverlay.setVisibility(android.view.View.VISIBLE);
+            } else if (axionPrivacyOverlay != null) {
+                axionPrivacyOverlay.setVisibility(android.view.View.GONE);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        updateAxionPrivacyOverlay(true);
         isResumed = false;
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7236,6 +7272,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        updateAxionPrivacyOverlay(false);
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);

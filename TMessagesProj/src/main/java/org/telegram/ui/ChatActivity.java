@@ -5607,14 +5607,18 @@ public class ChatActivity extends BaseFragment implements
             }
 
 
-            private org.telegram.ui.Components.SnowflakesEffect axionSnowflakesEffect;
+            private org.telegram.ui.Components.AxionParticlesEffect axionParticlesEffect;
 
             private void drawAxionSnow(Canvas canvas) {
-                if (!org.telegram.messenger.AxionConfig.chatSnow) return;
-                if (axionSnowflakesEffect == null) {
-                    axionSnowflakesEffect = new org.telegram.ui.Components.SnowflakesEffect(1);
+                int effect = org.telegram.messenger.AxionConfig.particleEffect;
+                if (effect <= 0 && org.telegram.messenger.AxionConfig.chatSnow) {
+                    effect = 1;
                 }
-                axionSnowflakesEffect.onDraw(this, canvas);
+                if (effect <= 0) return;
+                if (axionParticlesEffect == null) {
+                    axionParticlesEffect = new org.telegram.ui.Components.AxionParticlesEffect();
+                }
+                axionParticlesEffect.onDraw(this, canvas, effect);
             }
 
             @Override
@@ -34238,21 +34242,56 @@ public class ChatActivity extends BaseFragment implements
             sb.append("ID отправителя: ").append(fromId).append("\n");
         }
         java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.getDefault());
-        sb.append("Отправлено: ").append(sdf.format(new java.util.Date((long) msg.messageOwner.date * 1000L))).append("\n");
+        sb.append("Отправлено: ").append(sdf.format(new java.util.Date((long) msg.messageOwner.date * 1000L)))
+          .append(" (ts: ").append(msg.messageOwner.date).append(")\n");
         if (msg.messageOwner.edit_date != 0) {
             sb.append("Изменено: ").append(sdf.format(new java.util.Date((long) msg.messageOwner.edit_date * 1000L))).append("\n");
         }
         sb.append("Тип: ").append(msg.type).append("\n");
+        TLRPC.Document doc = msg.getDocument();
+        if (doc != null) {
+            sb.append("Файл: ").append(AndroidUtilities.formatFileSize(doc.size)).append(" | DC").append(doc.dc_id).append("\n");
+        } else if (msg.messageOwner.media != null && msg.messageOwner.media.photo != null) {
+            sb.append("Фото: DC").append(msg.messageOwner.media.photo.dc_id).append("\n");
+        }
+        if (msg.messageOwner.fwd_from != null) {
+            sb.append("Переслано: да\n");
+        }
         if (msg.isAxionDeleted()) {
             sb.append("Статус: 🗑️ Удалено собеседником (сохранено AxionGram)\n");
         }
-        builder.setMessage(sb.toString().trim());
-        builder.setNeutralButton("Копировать ID", (d, w) -> {
+        final String fullDetails = sb.toString().trim();
+        builder.setMessage(fullDetails);
+        builder.setNeutralButton("Копировать JSON", (d, w) -> {
+            try {
+                org.json.JSONObject json = new org.json.JSONObject();
+                json.put("id", msg.getId());
+                json.put("dialog_id", msg.getDialogId());
+                json.put("from_id", fromId);
+                json.put("date", msg.messageOwner.date);
+                json.put("edit_date", msg.messageOwner.edit_date);
+                json.put("type", msg.type);
+                json.put("deleted_saved", msg.isAxionDeleted());
+                if (doc != null) {
+                    json.put("file_size", doc.size);
+                    json.put("dc_id", doc.dc_id);
+                }
+                if (msg.messageText != null) {
+                    json.put("text", msg.messageText.toString());
+                }
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("msg_json", json.toString(2)));
+                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createCopyBulletin("JSON сообщения скопирован").show();
+                }
+            } catch (Throwable ignored) {}
+        });
+        builder.setNegativeButton("Копировать всё", (d, w) -> {
             try {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("msg_id", String.valueOf(msg.getId())));
-                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createCopyBulletin("ID сообщения скопирован").show();
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("msg_details", fullDetails));
+                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createCopyBulletin("Подробности скопированы").show();
                 }
             } catch (Throwable ignored) {}
         });
