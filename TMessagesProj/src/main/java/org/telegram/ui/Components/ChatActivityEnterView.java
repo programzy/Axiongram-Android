@@ -4780,20 +4780,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         drawBackground(canvas, true);
     }
 
-    @Override
-    protected void dispatchDraw(Canvas canvas) {
-        super.dispatchDraw(canvas);
-        int eff = org.telegram.messenger.AxionConfig.particleEffect;
-        if (eff <= 0 && org.telegram.messenger.AxionConfig.chatSnow) eff = 1;
-        if (eff > 0) {
-            int capTop = animatedTop + Theme.chat_composeShadowDrawable.getIntrinsicHeight();
-            if (topView != null && topView.getVisibility() == View.VISIBLE) {
-                capTop += (int) ((1f - getTopViewEnterProgress()) * topView.getLayoutParams().height);
-            }
-            AxionParticlesEffect.drawInputCap(canvas, getMeasuredWidth(), Math.max(AndroidUtilities.dp(4), capTop), eff);
-        }
-    }
-
     public void drawBackground(Canvas canvas, boolean withComposeShadowDrawable) {
         if (!shouldDrawBackground) {
             return;
@@ -14940,6 +14926,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             canvas.translate(0, -emojiView.getStickersExpandOffset());
             super.dispatchDraw(canvas);
             canvas.restore();
+        }
+        int eff = org.telegram.messenger.AxionConfig.particleEffect;
+        if (eff <= 0 && org.telegram.messenger.AxionConfig.chatSnow) eff = 1;
+        if (eff > 0) {
+            int capTop = animatedTop + Theme.chat_composeShadowDrawable.getIntrinsicHeight();
+            if (topView != null && topView.getVisibility() == View.VISIBLE) {
+                capTop += (int) ((1f - getTopViewEnterProgress()) * topView.getLayoutParams().height);
+            }
+            AxionParticlesEffect.drawInputCap(canvas, getMeasuredWidth(), Math.max(AndroidUtilities.dp(4), capTop), eff);
         }
     }
 

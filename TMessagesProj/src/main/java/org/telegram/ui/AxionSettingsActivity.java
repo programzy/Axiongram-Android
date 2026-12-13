@@ -8,6 +8,7 @@ import org.telegram.messenger.AxionPluginManager;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
@@ -101,7 +102,7 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
         items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
-        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.msg_voice_unmuted, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
+        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
         items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.0.0"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())

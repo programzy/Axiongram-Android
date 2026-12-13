@@ -30749,7 +30749,6 @@ public class ChatActivity extends BaseFragment implements
 
     Bulletin.Delegate bulletinDelegate;
 
-    @Override
     private android.hardware.SensorManager axSensorManager;
     private android.hardware.SensorEventListener axParallaxListener;
     private float axParallaxX = 0f;
@@ -30793,6 +30792,7 @@ public class ChatActivity extends BaseFragment implements
         } catch (Throwable ignored) {}
     }
 
+    @Override
     public void onResume() {
         super.onResume();
         startAxionParallax();
