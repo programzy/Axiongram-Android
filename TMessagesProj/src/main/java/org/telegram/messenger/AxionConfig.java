@@ -64,6 +64,9 @@ public class AxionConfig {
     public static boolean iosBlurMenu = true;
     public static boolean parallax3d = true;
     public static int voiceChangerMode = 0;
+    public static boolean compactAvatars = true;
+    public static int doubleTapAction = 0;
+    public static boolean showCharCounter = false;
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -120,7 +123,7 @@ public class AxionConfig {
                 filteredWords = preferences.getString("filteredWords", "");
                 disableNextChannel = preferences.getBoolean("disableNextChannel", false);
                 iphoneBubbles = preferences.getBoolean("iphoneBubbles", false);
-                bubbleRadius = preferences.getInt("bubbleRadius", iphoneBubbles ? 20 : 17);
+                bubbleRadius = Math.min(18, Math.max(4, preferences.getInt("bubbleRadius", 16)));
                 animationSpeed = preferences.getFloat("animationSpeed", 1.0f);
                 customFontStyle = preferences.getInt("customFontStyle", 0);
                 avatarRadiusDp = preferences.getInt("avatarRadiusDp", 21);
@@ -135,6 +138,9 @@ public class AxionConfig {
                 iosBlurMenu = preferences.getBoolean("iosBlurMenu", true);
                 parallax3d = preferences.getBoolean("parallax3d", true);
                 voiceChangerMode = preferences.getInt("voiceChangerMode", 0);
+                compactAvatars = preferences.getBoolean("compactAvatars", true);
+                doubleTapAction = preferences.getInt("doubleTapAction", 0);
+                showCharCounter = preferences.getBoolean("showCharCounter", false);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
@@ -197,13 +203,13 @@ public class AxionConfig {
         setCustomBubbleRadius(value ? 20 : 17);
     }
     public static void setCustomBubbleRadius(int r) {
-        bubbleRadius = r;
-        iphoneBubbles = (r >= 20);
-        SharedConfig.bubbleRadius = r;
+        bubbleRadius = Math.min(18, Math.max(4, r));
+        iphoneBubbles = (bubbleRadius >= 18);
+        SharedConfig.bubbleRadius = bubbleRadius;
         try {
             if (ApplicationLoader.applicationContext != null) {
                 ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
-                        .edit().putInt("bubbleRadius", r).putBoolean("iphoneBubbles", iphoneBubbles).apply();
+                        .edit().putInt("bubbleRadius", bubbleRadius).putBoolean("iphoneBubbles", iphoneBubbles).apply();
             }
         } catch (Exception ignored) {}
     }
@@ -295,6 +301,25 @@ public class AxionConfig {
                         .edit().putInt("voiceChangerMode", voiceChangerMode).apply();
             }
         } catch (Exception ignored) {}
+    }
+    public static void setCompactAvatars(boolean value) { compactAvatars = value; save("compactAvatars", value); }
+    public static void setShowCharCounter(boolean value) { showCharCounter = value; save("showCharCounter", value); }
+    public static void setDoubleTapAction(int action) {
+        doubleTapAction = Math.max(0, Math.min(3, action));
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("doubleTapAction", doubleTapAction).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getDoubleTapActionName() {
+        switch (doubleTapAction) {
+            case 1: return "Ответить";
+            case 2: return "Копировать текст";
+            case 3: return "Перевести (Axion)";
+            default: return "Реакция (Стандарт)";
+        }
     }
     public static String getVoiceChangerName() {
         switch (voiceChangerMode) {

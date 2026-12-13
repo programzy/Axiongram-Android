@@ -14916,6 +14916,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         return stickersArrow;
     }
 
+    private Paint axCharPaint;
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (emojiView == null || emojiView.getVisibility() != View.VISIBLE || emojiView.getStickersExpandOffset() == 0) {
@@ -14927,14 +14929,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             super.dispatchDraw(canvas);
             canvas.restore();
         }
-        int eff = org.telegram.messenger.AxionConfig.particleEffect;
-        if (eff <= 0 && org.telegram.messenger.AxionConfig.chatSnow) eff = 1;
-        if (eff > 0) {
-            int capTop = animatedTop + Theme.chat_composeShadowDrawable.getIntrinsicHeight();
-            if (topView != null && topView.getVisibility() == View.VISIBLE) {
-                capTop += (int) ((1f - getTopViewEnterProgress()) * topView.getLayoutParams().height);
+        if (org.telegram.messenger.AxionConfig.showCharCounter && messageEditText != null && messageEditText.length() > 0 && messageEditText.getVisibility() == View.VISIBLE) {
+            if (axCharPaint == null) {
+                axCharPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                axCharPaint.setTextSize(dp(10));
+                axCharPaint.setTextAlign(Paint.Align.RIGHT);
             }
-            AxionParticlesEffect.drawInputCap(canvas, getMeasuredWidth(), Math.max(AndroidUtilities.dp(4), capTop), eff);
+            axCharPaint.setColor(getThemedColor(Theme.key_chat_messagePanelVoiceDelete));
+            axCharPaint.setAlpha(185);
+            canvas.drawText(String.valueOf(messageEditText.length()), getMeasuredWidth() - dp(54), animatedTop + dp(16), axCharPaint);
         }
     }
 

@@ -1263,6 +1263,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_TRANSLATE_AXION = 13376;
     public final static int OPTION_SAVE_TO_NOTES = 13377;
     public final static int OPTION_INSTALL_AXN = 13378;
+    public final static int OPTION_AXION_MORE = 13379;
     public final static int OPTION_PIN = 13;
     public final static int OPTION_UNPIN = 14;
     public final static int OPTION_ADD_CONTACT = 15;
@@ -1994,6 +1995,9 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 return false;
             }
+            if (messageObject != null && org.telegram.messenger.AxionConfig.doubleTapAction > 0 && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !messageObject.isSponsored()) {
+                return true;
+            }
             return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
         }
 
@@ -2012,6 +2016,26 @@ public class ChatActivity extends BaseFragment implements
                 }
             } else {
                 return;
+            }
+            if (messageObject != null && org.telegram.messenger.AxionConfig.doubleTapAction > 0 && !messageObject.isSponsored()) {
+                int act = org.telegram.messenger.AxionConfig.doubleTapAction;
+                if (act == 1) {
+                    selectedObject = messageObject;
+                    selectedObjectGroup = null;
+                    processSelectedOption(OPTION_REPLY);
+                    return;
+                } else if (act == 2) {
+                    CharSequence txt = (messageObject.messageText != null && messageObject.messageText.length() > 0) ? messageObject.messageText : messageObject.caption;
+                    if (txt != null && txt.length() > 0 && AndroidUtilities.addToClipboard(txt)) {
+                        BulletinFactory.of(ChatActivity.this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                    }
+                    return;
+                } else if (act == 3) {
+                    selectedObject = messageObject;
+                    selectedObjectGroup = null;
+                    processSelectedOption(OPTION_TRANSLATE_AXION);
+                    return;
+                }
             }
             if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
                 return;
@@ -32974,12 +32998,75 @@ public class ChatActivity extends BaseFragment implements
                     }
                     popupLayout.addView(cell);
                     final int i = a;
-                    cell.setOnClickListener(v1 -> {
-                        if (selectedObject == null || i >= options.size()) {
-                            return;
+                    if (option == OPTION_AXION_MORE) {
+                        final LinearLayout axSub = new LinearLayout(getParentActivity());
+                        axSub.setOrientation(LinearLayout.VERTICAL);
+
+                        ActionBarMenuSubItem backCell = new ActionBarMenuSubItem(getParentActivity(), true, false, themeDelegate);
+                        backCell.setItemHeight(44);
+                        backCell.setTextAndIcon(LocaleController.getString(R.string.Back), R.drawable.msg_arrow_back);
+                        backCell.setOnClickListener(v1 -> {
+                            if (popupLayout.getSwipeBack() != null) {
+                                popupLayout.getSwipeBack().closeForeground();
+                            }
+                        });
+                        axSub.addView(backCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                        axSub.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+
+                        java.util.ArrayList<Integer> subOpts = new java.util.ArrayList<>();
+                        java.util.ArrayList<String> subTitles = new java.util.ArrayList<>();
+                        java.util.ArrayList<Integer> subIcons = new java.util.ArrayList<>();
+
+                        if (selectedObject != null && selectedObject.messageOwner != null) {
+                            String dName = selectedObject.getDocumentName();
+                            if (dName != null && (dName.toLowerCase().endsWith(".axn") || dName.toLowerCase().endsWith(".json"))) {
+                                subOpts.add(OPTION_INSTALL_AXN); subTitles.add("Установить плагин (.axn)"); subIcons.add(R.drawable.msg_add);
+                            }
+                            if (org.telegram.messenger.AxionConfig.localMessageEdit && (selectedObject.type == 0 || selectedObject.caption != null)) {
+                                subOpts.add(OPTION_LOCAL_EDIT); subTitles.add("Изменить (локально)"); subIcons.add(R.drawable.msg_edit);
+                            }
+                            if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId()))) {
+                                subOpts.add(OPTION_VIEW_EDIT_HISTORY); subTitles.add("История изменений"); subIcons.add(R.drawable.msg_log);
+                            }
+                            if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
+                                subOpts.add(OPTION_REPEAT_MESSAGE); subTitles.add("Повторить"); subIcons.add(R.drawable.msg_forward);
+                            }
+                            if (org.telegram.messenger.AxionConfig.liveTranslate && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                                subOpts.add(OPTION_TRANSLATE_AXION); subTitles.add("Перевести (Axion)"); subIcons.add(R.drawable.msg_translate);
+                            }
+                            if ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null) {
+                                subOpts.add(OPTION_SAVE_TO_NOTES); subTitles.add("В заметки Axion"); subIcons.add(R.drawable.msg_pin);
+                            }
+                            if (org.telegram.messenger.AxionConfig.showMessageDetails) {
+                                subOpts.add(OPTION_MESSAGE_DETAILS); subTitles.add("Подробности"); subIcons.add(R.drawable.msg_info);
+                            }
+                            if (org.telegram.messenger.AxionConfig.localDeleteMessage) {
+                                subOpts.add(OPTION_LOCAL_DELETE); subTitles.add("Скрыть локально"); subIcons.add(R.drawable.msg_delete);
+                            }
                         }
-                        processSelectedOption(options.get(i));
-                    });
+
+                        for (int s = 0; s < subOpts.size(); s++) {
+                            final int subOptId = subOpts.get(s);
+                            ActionBarMenuSubItem subCell = new ActionBarMenuSubItem(getParentActivity(), s == 0, s == subOpts.size() - 1, themeDelegate);
+                            subCell.setTextAndIcon(subTitles.get(s), subIcons.get(s));
+                            subCell.setOnClickListener(v1 -> processSelectedOption(subOptId));
+                            axSub.addView(subCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                        }
+
+                        final int axSwipeIdx = popupLayout.addViewToSwipeBack(axSub);
+                        cell.setOnClickListener(v1 -> {
+                            if (popupLayout.getSwipeBack() != null) {
+                                popupLayout.getSwipeBack().openForeground(axSwipeIdx);
+                            }
+                        });
+                    } else {
+                        cell.setOnClickListener(v1 -> {
+                            if (selectedObject == null || i >= options.size()) {
+                                return;
+                            }
+                            processSelectedOption(options.get(i));
+                        });
+                    }
                     if (option == OPTION_TRANSLATE) {
                         final boolean translateEnabled = getMessagesController().getTranslateController().isContextTranslateEnabled();
                         String toLangDefault = LocaleController.getInstance().getCurrentLocale().getLanguage();
@@ -47043,41 +47130,6 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_EDIT);
                     icons.add(R.drawable.msg_edit);
                 }
-                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())))) {
-                    items.add("История изменений");
-                    options.add(OPTION_VIEW_EDIT_HISTORY);
-                    icons.add(R.drawable.msg_log);
-                }
-                if (org.telegram.messenger.AxionConfig.localMessageEdit && selectedObject != null && selectedObject.messageOwner != null && (selectedObject.type == 0 || selectedObject.caption != null)) {
-                    items.add("Изменить (локально)");
-                    options.add(OPTION_LOCAL_EDIT);
-                    icons.add(R.drawable.msg_edit);
-                }
-                if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
-                    items.add("Повторить");
-                    options.add(OPTION_REPEAT_MESSAGE);
-                    icons.add(R.drawable.msg_forward);
-                }
-                if (org.telegram.messenger.AxionConfig.liveTranslate && selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                    items.add("Перевести (Axion)");
-                    options.add(OPTION_TRANSLATE_AXION);
-                    icons.add(R.drawable.msg_translate);
-                }
-                if (selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                    items.add("В заметки Axion");
-                    options.add(OPTION_SAVE_TO_NOTES);
-                    icons.add(R.drawable.msg_pin);
-                }
-                if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
-                    items.add("Подробности");
-                    options.add(OPTION_MESSAGE_DETAILS);
-                    icons.add(R.drawable.msg_info);
-                }
-                if (org.telegram.messenger.AxionConfig.localDeleteMessage && selectedObject != null) {
-                    items.add("Скрыть локально");
-                    options.add(OPTION_LOCAL_DELETE);
-                    icons.add(R.drawable.msg_delete);
-                }
                 if (ChatObject.isMonoForum(currentChat) && selectedObject.getGroupId() == 0 && selectedObjectGroup == null && message != null && message.messageOwner != null && message.messageOwner.suggested_post == null && message.messageOwner.action == null) {
                     items.add(LocaleController.getString(R.string.EditOfferAdd));
                     options.add(OPTION_SUGGESTION_ADD_OFFER);
@@ -47433,41 +47485,6 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_EDIT);
                     icons.add(R.drawable.msg_edit);
                 }
-                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())))) {
-                    items.add("История изменений");
-                    options.add(OPTION_VIEW_EDIT_HISTORY);
-                    icons.add(R.drawable.msg_log);
-                }
-                if (org.telegram.messenger.AxionConfig.localMessageEdit && selectedObject != null && selectedObject.messageOwner != null && (selectedObject.type == 0 || selectedObject.caption != null)) {
-                    items.add("Изменить (локально)");
-                    options.add(OPTION_LOCAL_EDIT);
-                    icons.add(R.drawable.msg_edit);
-                }
-                if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
-                    items.add("Повторить");
-                    options.add(OPTION_REPEAT_MESSAGE);
-                    icons.add(R.drawable.msg_forward);
-                }
-                if (org.telegram.messenger.AxionConfig.liveTranslate && selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                    items.add("Перевести (Axion)");
-                    options.add(OPTION_TRANSLATE_AXION);
-                    icons.add(R.drawable.msg_translate);
-                }
-                if (selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                    items.add("В заметки Axion");
-                    options.add(OPTION_SAVE_TO_NOTES);
-                    icons.add(R.drawable.msg_pin);
-                }
-                if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
-                    items.add("Подробности");
-                    options.add(OPTION_MESSAGE_DETAILS);
-                    icons.add(R.drawable.msg_info);
-                }
-                if (org.telegram.messenger.AxionConfig.localDeleteMessage && selectedObject != null) {
-                    items.add("Скрыть локально");
-                    options.add(OPTION_LOCAL_DELETE);
-                    icons.add(R.drawable.msg_delete);
-                }
                 if (ChatObject.isMonoForum(currentChat) && selectedObject.getGroupId() == 0 && selectedObjectGroup == null && message != null && message.messageOwner != null && message.messageOwner.suggested_post == null && message.messageOwner.action == null) {
                     items.add(LocaleController.getString(R.string.EditOfferAdd));
                     options.add(OPTION_SUGGESTION_ADD_OFFER);
@@ -47510,41 +47527,6 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.Copy));
                     options.add(OPTION_COPY);
                     icons.add(R.drawable.msg_copy);
-                }
-                if (org.telegram.messenger.AxionConfig.saveEditHistory && (selectedObject != null && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId())))) {
-                    items.add("История изменений");
-                    options.add(OPTION_VIEW_EDIT_HISTORY);
-                    icons.add(R.drawable.msg_log);
-                }
-                if (org.telegram.messenger.AxionConfig.localMessageEdit && selectedObject != null && selectedObject.messageOwner != null && (selectedObject.type == 0 || selectedObject.caption != null)) {
-                    items.add("Изменить (локально)");
-                    options.add(OPTION_LOCAL_EDIT);
-                    icons.add(R.drawable.msg_edit);
-                }
-                if (org.telegram.messenger.AxionConfig.repeatMessage && selectedObject != null && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
-                    items.add("Повторить");
-                    options.add(OPTION_REPEAT_MESSAGE);
-                    icons.add(R.drawable.msg_forward);
-                }
-                if (org.telegram.messenger.AxionConfig.liveTranslate && selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                    items.add("Перевести (Axion)");
-                    options.add(OPTION_TRANSLATE_AXION);
-                    icons.add(R.drawable.msg_translate);
-                }
-                if (selectedObject != null && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                    items.add("В заметки Axion");
-                    options.add(OPTION_SAVE_TO_NOTES);
-                    icons.add(R.drawable.msg_pin);
-                }
-                if (org.telegram.messenger.AxionConfig.showMessageDetails && selectedObject != null && selectedObject.messageOwner != null) {
-                    items.add("Подробности");
-                    options.add(OPTION_MESSAGE_DETAILS);
-                    icons.add(R.drawable.msg_info);
-                }
-                if (org.telegram.messenger.AxionConfig.localDeleteMessage && selectedObject != null) {
-                    items.add("Скрыть локально");
-                    options.add(OPTION_LOCAL_DELETE);
-                    icons.add(R.drawable.msg_delete);
                 }
                 if (!isThreadChat() && chatMode != MODE_SCHEDULED && currentChat != null && primaryMessage != null && (currentChat.has_link || primaryMessage.hasReplies()) && currentChat.megagroup && primaryMessage.canViewThread()) {
                     if (primaryMessage.hasReplies()) {
@@ -47651,46 +47633,24 @@ public class ChatActivity extends BaseFragment implements
             icons.add(R.drawable.outline_revert_24);
         }
         if (selectedObject != null && selectedObject.messageOwner != null) {
-            if (org.telegram.messenger.AxionConfig.saveEditHistory && !options.contains(OPTION_VIEW_EDIT_HISTORY) && (selectedObject.isEdited() || org.telegram.messenger.AxionConfig.hasEditHistory(selectedObject.getDialogId(), selectedObject.getId()))) {
-                items.add("История изменений");
-                options.add(OPTION_VIEW_EDIT_HISTORY);
-                icons.add(R.drawable.msg_log);
-            }
-            if (org.telegram.messenger.AxionConfig.localMessageEdit && !options.contains(OPTION_LOCAL_EDIT) && (selectedObject.type == 0 || selectedObject.caption != null)) {
-                items.add("Изменить (локально)");
-                options.add(OPTION_LOCAL_EDIT);
-                icons.add(R.drawable.msg_edit);
-            }
-            if (org.telegram.messenger.AxionConfig.repeatMessage && !options.contains(OPTION_REPEAT_MESSAGE) && selectedObject.messageText != null && selectedObject.messageText.length() > 0) {
-                items.add("Повторить");
-                options.add(OPTION_REPEAT_MESSAGE);
-                icons.add(R.drawable.msg_forward);
-            }
-            if (org.telegram.messenger.AxionConfig.liveTranslate && !options.contains(OPTION_TRANSLATE_AXION) && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                items.add("Перевести (Axion)");
-                options.add(OPTION_TRANSLATE_AXION);
-                icons.add(R.drawable.msg_translate);
-            }
-            if (!options.contains(OPTION_SAVE_TO_NOTES) && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
-                items.add("В заметки Axion");
-                options.add(OPTION_SAVE_TO_NOTES);
-                icons.add(R.drawable.msg_pin);
-            }
-            if (org.telegram.messenger.AxionConfig.showMessageDetails && !options.contains(OPTION_MESSAGE_DETAILS)) {
-                items.add("Подробности");
-                options.add(OPTION_MESSAGE_DETAILS);
-                icons.add(R.drawable.msg_info);
-            }
-            if (org.telegram.messenger.AxionConfig.localDeleteMessage && !options.contains(OPTION_LOCAL_DELETE)) {
-                items.add("Скрыть локально");
-                options.add(OPTION_LOCAL_DELETE);
-                icons.add(R.drawable.msg_delete);
-            }
             String docName = selectedObject.getDocumentName();
             if (docName != null && (docName.toLowerCase().endsWith(".axn") || docName.toLowerCase().endsWith(".json")) && !options.contains(OPTION_INSTALL_AXN)) {
                 items.add("Установить плагин (.axn)");
                 options.add(OPTION_INSTALL_AXN);
                 icons.add(R.drawable.msg_add);
+            } else if (org.telegram.messenger.AxionConfig.liveTranslate && !options.contains(OPTION_TRANSLATE_AXION) && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
+                items.add("Перевести (Axion)");
+                options.add(OPTION_TRANSLATE_AXION);
+                icons.add(R.drawable.msg_translate);
+            } else if (org.telegram.messenger.AxionConfig.showMessageDetails && !options.contains(OPTION_MESSAGE_DETAILS)) {
+                items.add("Подробности");
+                options.add(OPTION_MESSAGE_DETAILS);
+                icons.add(R.drawable.msg_info);
+            }
+            if (!options.contains(OPTION_AXION_MORE)) {
+                items.add("Axion  ▸");
+                options.add(OPTION_AXION_MORE);
+                icons.add(R.drawable.msg_settings_old);
             }
         }
 

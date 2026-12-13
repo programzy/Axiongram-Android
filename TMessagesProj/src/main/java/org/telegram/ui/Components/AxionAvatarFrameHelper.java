@@ -68,103 +68,98 @@ public class AxionAvatarFrameHelper {
         if (style <= 0 || canvas == null) return;
         ensureGradients();
 
-        float stroke = Math.max(AndroidUtilities.dpf2(2.0f), w * 0.055f);
-        rect.set(x, y, x + w, y + h);
+        float stroke = Math.min(AndroidUtilities.dpf2(2.1f), Math.max(AndroidUtilities.dpf2(1.3f), w * 0.036f));
+        float inset = stroke * 0.45f;
+        rect.set(x + inset, y + inset, x + w - inset, y + h - inset);
+        float drawRad = Math.max(0f, rad - inset);
 
         ringPaint.setStyle(Paint.Style.STROKE);
         ringPaint.setStrokeWidth(stroke);
         ringPaint.setShader(null);
 
         glowPaint.setStyle(Paint.Style.STROKE);
-        glowPaint.setStrokeWidth(stroke * 2.2f);
+        glowPaint.setStrokeWidth(stroke * 1.9f);
         glowPaint.setShader(null);
 
         if (style == 1) {
             glowPaint.setColor(0xFF00D2FF);
-            glowPaint.setAlpha((int) (75 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, glowPaint);
+            glowPaint.setAlpha((int) (65 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, glowPaint);
             ringPaint.setColor(0xFF00E5FF);
-            ringPaint.setAlpha((int) (240 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setAlpha((int) (235 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
         } else if (style == 2) {
             gradMatrix.setTranslate(cx, cy);
             purpleGrad.setLocalMatrix(gradMatrix);
             ringPaint.setShader(purpleGrad);
-            ringPaint.setAlpha((int) (245 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setAlpha((int) (240 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
         } else if (style == 3) {
             gradMatrix.setTranslate(cx, cy);
             goldGrad.setLocalMatrix(gradMatrix);
             ringPaint.setShader(goldGrad);
-            ringPaint.setAlpha((int) (250 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setAlpha((int) (245 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
         } else if (style == 4) {
-            // Снежная шапка (Новый год)
+            // Аккуратная снежная шапка внутри верхнего края
             ringPaint.setColor(0xFF7DD3FC);
-            ringPaint.setAlpha((int) (220 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setAlpha((int) (215 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
 
             fillPaint.setStyle(Paint.Style.FILL);
             fillPaint.setColor(0xFFFFFFFF);
-            fillPaint.setAlpha((int) (245 * alpha));
-            float capR = w * 0.16f;
-            canvas.drawCircle(cx - w * 0.25f, y + capR * 0.15f, capR * 0.9f, fillPaint);
-            canvas.drawCircle(cx, y - capR * 0.05f, capR * 1.15f, fillPaint);
-            canvas.drawCircle(cx + w * 0.24f, y + capR * 0.18f, capR * 0.85f, fillPaint);
-
-            fillPaint.setColor(0xFFE0F2FE);
-            fillPaint.setAlpha((int) (220 * alpha));
-            canvas.drawCircle(x + w * 0.88f, y + h * 0.16f, w * 0.045f, fillPaint);
-            canvas.drawCircle(x + w * 0.12f, y + h * 0.82f, w * 0.04f, fillPaint);
+            fillPaint.setAlpha((int) (240 * alpha));
+            float capR = w * 0.11f;
+            canvas.drawCircle(cx - w * 0.18f, y + capR * 0.45f, capR * 0.85f, fillPaint);
+            canvas.drawCircle(cx, y + capR * 0.25f, capR * 1.05f, fillPaint);
+            canvas.drawCircle(cx + w * 0.18f, y + capR * 0.48f, capR * 0.8f, fillPaint);
         } else if (style == 5) {
-            // Еловый венок с огоньками (Новый год)
+            // Еловый венок с мини-огоньками
             ringPaint.setColor(0xFF15803D);
-            ringPaint.setStrokeWidth(stroke * 1.35f);
-            ringPaint.setAlpha((int) (240 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setStrokeWidth(stroke * 1.15f);
+            ringPaint.setAlpha((int) (235 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
 
             fillPaint.setStyle(Paint.Style.FILL);
-            float rOrb = Math.max(AndroidUtilities.dpf2(2.2f), w * 0.075f);
-            float rRing = w * 0.49f;
+            float rOrb = Math.min(AndroidUtilities.dpf2(2.6f), w * 0.055f);
+            float rRing = (w * 0.5f) - inset;
             int[] colors = { 0xFFEF4444, 0xFFFACC15, 0xFF38BDF8, 0xFFEF4444, 0xFFFACC15, 0xFF38BDF8 };
             for (int i = 0; i < 6; i++) {
                 double ang = (Math.PI * 2.0 * i / 6.0) - Math.PI / 2.0;
                 float ox = cx + (float) Math.cos(ang) * rRing;
                 float oy = cy + (float) Math.sin(ang) * rRing;
                 fillPaint.setColor(colors[i]);
-                fillPaint.setAlpha((int) (250 * alpha));
+                fillPaint.setAlpha((int) (245 * alpha));
                 canvas.drawCircle(ox, oy, rOrb, fillPaint);
             }
         } else if (style == 6) {
-            // Колпак Санты (Новый год)
+            // Компактный колпак Санты (не выпирает на соседний ряд)
             ringPaint.setColor(0xFFE11D48);
-            ringPaint.setAlpha((int) (235 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setAlpha((int) (225 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
 
             fillPaint.setStyle(Paint.Style.FILL);
             path.reset();
-            path.moveTo(x + w * 0.14f, y + h * 0.12f);
-            path.lineTo(x + w * 0.60f, y - h * 0.24f);
-            path.lineTo(x + w * 0.86f, y + h * 0.12f);
+            path.moveTo(x + w * 0.22f, y + h * 0.12f);
+            path.lineTo(x + w * 0.54f, y - h * 0.07f);
+            path.lineTo(x + w * 0.78f, y + h * 0.12f);
             path.close();
             fillPaint.setColor(0xFFDC2626);
-            fillPaint.setAlpha((int) (250 * alpha));
+            fillPaint.setAlpha((int) (245 * alpha));
             canvas.drawPath(path, fillPaint);
 
-            // Белая опушка + помпон
             fillPaint.setColor(0xFFFFFFFF);
-            fillPaint.setAlpha((int) (255 * alpha));
-            rect.set(x + w * 0.10f, y + h * 0.03f, x + w * 0.90f, y + h * 0.18f);
-            canvas.drawRoundRect(rect, h * 0.08f, h * 0.08f, fillPaint);
-            canvas.drawCircle(x + w * 0.62f, y - h * 0.24f, w * 0.10f, fillPaint);
+            fillPaint.setAlpha((int) (250 * alpha));
+            RectF fur = new RectF(x + w * 0.18f, y + h * 0.06f, x + w * 0.82f, y + h * 0.16f);
+            canvas.drawRoundRect(fur, h * 0.05f, h * 0.05f, fillPaint);
+            canvas.drawCircle(x + w * 0.56f, y - h * 0.07f, w * 0.065f, fillPaint);
         } else if (style == 7) {
-            // Леденец Candy Cane (Новый год)
+            // Леденец Candy Cane
             gradMatrix.setTranslate(cx, cy);
             candyGrad.setLocalMatrix(gradMatrix);
             ringPaint.setShader(candyGrad);
-            ringPaint.setStrokeWidth(stroke * 1.15f);
-            ringPaint.setAlpha((int) (245 * alpha));
-            canvas.drawRoundRect(rect, rad, rad, ringPaint);
+            ringPaint.setAlpha((int) (240 * alpha));
+            canvas.drawRoundRect(rect, drawRad, drawRad, ringPaint);
         }
     }
 }

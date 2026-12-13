@@ -3882,6 +3882,13 @@ public class QrShareView extends View {
         }
         // drawn over the card in its own transform like the code's particles (no clip: they rise over the QR and off it)
         if (!sharing && nbN > 0) drawNameBurst(c, color);
+
+        fill.setColor(Color.argb((int) (135 * reveal), Color.red(color), Color.green(color), Color.blue(color)));
+        fill.setTextAlign(Paint.Align.CENTER);
+        fill.setTextSize(dp(9.5f));
+        fill.setLetterSpacing(0.18f);
+        c.drawText("axion", left + cw / 2f, top + ch - dp(9), fill);
+        fill.setLetterSpacing(0f);
     }
 
     // ---- username burst: the name's ink sampled on a 2dp grid once per morph (≈ 80–200 cells by width),

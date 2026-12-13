@@ -193,6 +193,11 @@ public class AxionParticlesEffect {
     }
 
     public static void drawInputCap(Canvas canvas, int width, int topY, int type) {
+        drawInputCap(canvas, 0, width, topY, type);
+    }
+
+    public static void drawInputCap(Canvas canvas, int leftX, int rightX, int topY, int type) {
+        int width = rightX - leftX;
         if (canvas == null || width <= 0 || type <= TYPE_NONE) return;
         float dp1 = AndroidUtilities.dpf2(1f);
 
@@ -202,25 +207,25 @@ public class AxionParticlesEffect {
             capPaint.setColor(0xFFEAF6FF);
             capPaint.setAlpha(235);
             capPath.reset();
-            capPath.moveTo(0, topY + dp1 * 2);
+            capPath.moveTo(leftX, topY + dp1 * 2);
             int segs = 12;
             float segW = width / (float) segs;
             for (int i = 0; i < segs; i++) {
-                float x1 = i * segW;
+                float x1 = leftX + i * segW;
                 float mid = x1 + segW * 0.5f;
                 float x2 = x1 + segW;
                 float bump = dp1 * (3.5f + (i % 3) * 1.4f);
                 capPath.quadTo(mid, topY - bump, x2, topY + dp1 * 1.5f);
             }
-            capPath.lineTo(width, topY + dp1 * 4);
-            capPath.lineTo(0, topY + dp1 * 4);
+            capPath.lineTo(rightX, topY + dp1 * 4);
+            capPath.lineTo(leftX, topY + dp1 * 4);
             capPath.close();
             canvas.drawPath(capPath, capPaint);
 
             capPaint.setColor(0xFFFFFFFF);
             capPaint.setAlpha(200);
             for (int i = 1; i < segs; i += 2) {
-                float ix = i * segW + segW * 0.3f;
+                float ix = leftX + i * segW + segW * 0.3f;
                 canvas.drawCircle(ix, topY + dp1 * 4.5f, dp1 * 1.8f, capPaint);
             }
         } else if (type == TYPE_SAKURA) {
@@ -232,20 +237,20 @@ public class AxionParticlesEffect {
             capPaint.setAlpha(220);
 
             capPath.reset();
-            capPath.moveTo(0, topY + dp1 * 3);
-            capPath.quadTo(dp1 * 38, topY - dp1 * 4, dp1 * 78, topY + dp1 * 1);
-            capPath.moveTo(width, topY + dp1 * 3);
-            capPath.quadTo(width - dp1 * 40, topY - dp1 * 4, width - dp1 * 82, topY + dp1 * 1);
+            capPath.moveTo(leftX, topY + dp1 * 3);
+            capPath.quadTo(leftX + dp1 * 38, topY - dp1 * 4, leftX + dp1 * 78, topY + dp1 * 1);
+            capPath.moveTo(rightX, topY + dp1 * 3);
+            capPath.quadTo(rightX - dp1 * 40, topY - dp1 * 4, rightX - dp1 * 82, topY + dp1 * 1);
             canvas.drawPath(capPath, capPaint);
 
             capPaint.setStyle(Paint.Style.FILL);
             float[][] blossoms = new float[][] {
-                    { dp1 * 18, topY - dp1 * 1.5f },
-                    { dp1 * 46, topY - dp1 * 2.2f },
-                    { dp1 * 72, topY + dp1 * 0.8f },
-                    { width - dp1 * 20, topY - dp1 * 1.5f },
-                    { width - dp1 * 50, topY - dp1 * 2.5f },
-                    { width - dp1 * 76, topY + dp1 * 0.8f },
+                    { leftX + dp1 * 18, topY - dp1 * 1.5f },
+                    { leftX + dp1 * 46, topY - dp1 * 2.2f },
+                    { leftX + dp1 * 72, topY + dp1 * 0.8f },
+                    { rightX - dp1 * 20, topY - dp1 * 1.5f },
+                    { rightX - dp1 * 50, topY - dp1 * 2.5f },
+                    { rightX - dp1 * 76, topY + dp1 * 0.8f },
             };
             for (float[] b : blossoms) {
                 capPaint.setColor(0xFFFF8FAB);
@@ -263,11 +268,11 @@ public class AxionParticlesEffect {
             capPaint.setStrokeWidth(dp1 * 2.0f);
             capPaint.setColor(0xFF00E5FF);
             capPaint.setAlpha(185);
-            canvas.drawLine(dp1 * 12, topY + dp1, width - dp1 * 12, topY + dp1, capPaint);
+            canvas.drawLine(leftX + dp1 * 12, topY + dp1, rightX - dp1 * 12, topY + dp1, capPaint);
 
             capPaint.setStyle(Paint.Style.FILL);
             for (int i = 1; i <= 7; i++) {
-                float sx = width * (i / 8f);
+                float sx = leftX + width * (i / 8f);
                 capPaint.setColor(i % 2 == 0 ? 0xFFFFB703 : 0xFF00E5FF);
                 capPaint.setAlpha(230);
                 canvas.drawCircle(sx, topY + dp1, dp1 * 2.4f, capPaint);
@@ -278,7 +283,7 @@ public class AxionParticlesEffect {
             capPaint.setColor(0xFF7DD3FC);
             capPaint.setAlpha(170);
             for (int i = 1; i < 12; i++) {
-                float rx = width * (i / 12f);
+                float rx = leftX + width * (i / 12f);
                 canvas.drawCircle(rx, topY + dp1 * (1.5f + (i % 3)), dp1 * 1.9f, capPaint);
             }
         }

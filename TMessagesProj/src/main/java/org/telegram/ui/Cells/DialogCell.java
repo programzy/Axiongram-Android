@@ -4785,6 +4785,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         if (drawAvatar && (!(isTopic && forumTopic != null && forumTopic.id == 1) || archivedChatsDrawable == null || !archivedChatsDrawable.isDraw())) {
+            boolean axScaled = org.telegram.messenger.AxionConfig.compactAvatars;
+            if (axScaled) {
+                canvas.save();
+                canvas.scale(0.86f, 0.86f, storyParams.originalAvatarRect.centerX(), storyParams.originalAvatarRect.centerY());
+            }
             if (drawMonoforumAvatar) {
                 if (bubbleClip == null) {
                     bubbleClip = new PhotoBubbleClip();
@@ -4816,6 +4821,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 storyParams.forceState = s;
             }
             org.telegram.ui.Components.AxionAvatarFrameHelper.drawFrame(canvas, avatarImage);
+            if (axScaled) {
+                canvas.restore();
+            }
 
             if (!insideCommunityList && (chat != null && chat.linked_community_id != 0 || user != null && user.linked_community_id != 0) && !drawCommunityAvatar && isDialogCell && !isDialogFolder()) {
                 final float ccx = storyParams.originalAvatarRect.centerX() + dp(20.33f);

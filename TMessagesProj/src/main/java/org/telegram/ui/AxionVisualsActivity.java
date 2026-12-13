@@ -48,6 +48,9 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_AXION_THEMES = 19;
     private static final int ID_PARALLAX_3D = 20;
     private static final int ID_IOS_BLUR_MENU = 21;
+    private static final int ID_COMPACT_AVATARS = 22;
+    private static final int ID_DOUBLE_TAP = 23;
+    private static final int ID_CHAR_COUNTER = 24;
 
     private LinearLayout previewContainer;
     private TextView headerPreviewTv;
@@ -213,9 +216,12 @@ public class AxionVisualsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_APP_ICON, R.drawable.msg_settings_old, "Иконка приложения", getAppIconLabel()));
         items.add(UItem.asButton(ID_FONT_STYLE, R.drawable.msg_edit, "Шрифт интерфейса", getFontLabel()));
         items.add(UItem.asButton(ID_AVATAR_RADIUS, R.drawable.settings_account, "Форма аватарок", getAvatarLabel()));
+        items.add(UItem.asCheck(ID_COMPACT_AVATARS, "Компактные аватарки в списке чатов").setChecked(AxionConfig.compactAvatars));
         items.add(UItem.asButton(ID_AVATAR_GLOW, R.drawable.msg_palette, "Рамка аватарок (новогодние и неон)", AxionConfig.getAvatarGlowName()));
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.settings_chat, "Форма пузырей сообщений", getBubbleLabel()));
         items.add(UItem.asButton(ID_BUBBLE_ALPHA, R.drawable.msg_theme, "Прозрачность пузырей (Glass)", AxionConfig.getBubbleAlphaName()));
+        items.add(UItem.asButton(ID_DOUBLE_TAP, R.drawable.msg_forward, "Двойной тап по сообщению", AxionConfig.getDoubleTapActionName()));
+        items.add(UItem.asCheck(ID_CHAR_COUNTER, "Счётчик символов при вводе").setChecked(AxionConfig.showCharCounter));
         items.add(UItem.asButton(ID_ANIM_SPEED, R.drawable.settings_power, "Скорость анимаций", getSpeedLabel()));
         items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)").setChecked(AxionConfig.showSecondsInTime));
@@ -293,6 +299,13 @@ public class AxionVisualsActivity extends UniversalFragment {
             AxionConfig.setParallax3d(!AxionConfig.parallax3d);
         } else if (item.id == ID_IOS_BLUR_MENU) {
             AxionConfig.setIosBlurMenu(!AxionConfig.iosBlurMenu);
+        } else if (item.id == ID_COMPACT_AVATARS) {
+            AxionConfig.setCompactAvatars(!AxionConfig.compactAvatars);
+        } else if (item.id == ID_CHAR_COUNTER) {
+            AxionConfig.setShowCharCounter(!AxionConfig.showCharCounter);
+        } else if (item.id == ID_DOUBLE_TAP) {
+            showDoubleTapPicker();
+            return;
         } else if (item.id == ID_FONT_STYLE) {
             showFontPicker();
             return;
@@ -453,7 +466,19 @@ public class AxionVisualsActivity extends UniversalFragment {
             row.setOnClickListener(v -> {
                 Theme.ThemeInfo ti = Theme.getTheme(entry[0]);
                 if (ti != null) {
+                    try {
+                        Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE;
+                        MessagesController.getGlobalMainSettings().edit().putInt("selectedAutoNightType", Theme.AUTO_NIGHT_TYPE_NONE).apply();
+                    } catch (Throwable ignored) {}
+                    boolean dark = ti.isDark();
                     Theme.applyTheme(ti, false);
+                    if (dark) {
+                        Theme.applyTheme(ti, true);
+                    }
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewTheme, 0);
+                    if (getParentLayout() != null) {
+                        getParentLayout().rebuildAllFragmentViews(true, true);
+                    }
                     broadcastLiveVisualUpdate();
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Тема «" + entry[0] + "» применена").show();
                 }
@@ -572,11 +597,24 @@ public class AxionVisualsActivity extends UniversalFragment {
                 .show();
     }
 
+    private void showDoubleTapPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Реакция (Стандарт)", "Ответить на сообщение", "Копировать текст", "Перевести (Axion)" };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Двойной тап по сообщению")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setDoubleTapAction(which);
+                    broadcastLiveVisualUpdate();
+                })
+                .show();
+    }
+
     private void showBubblePicker() {
         Context context = getParentActivity();
         if (context == null) return;
-        final String[] labels = new String[] { "Острые (4dp)", "Строгие (8dp)", "Стандарт (17dp)", "iPhone (20dp)", "Капля (24dp)" };
-        final int[] values = new int[] { 4, 8, 17, 20, 24 };
+        final String[] labels = new String[] { "Острые (4dp)", "Строгие (8dp)", "Умеренные (13dp)", "Стандарт (17dp)", "Мягкие iOS (18dp)" };
+        final int[] values = new int[] { 4, 8, 13, 17, 18 };
         new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Форма пузырей сообщений")
                 .setItems(labels, (d, which) -> {

@@ -805,7 +805,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
         items.add(SettingCell.Factory.of(999, 0xFF00C6FF, 0xFF0072FF, R.drawable.msg_settings_old, "Настройки AxionGram", "Призрак, голосовой модулятор, защита"));
         items.add(SettingCell.Factory.of(998, 0xFF8E2DE2, 0xFF4A00E0, R.drawable.msg_add, "Маркет плагинов Axion", "Импорт .axn, каталог, макросы"));
-        items.add(SettingCell.Factory.of(997, 0xFF11998E, 0xFF38EF7D, R.drawable.msg_info, "О моде AxionGram", "Версия v2.0.0, канал @axion_gram"));
+        items.add(SettingCell.Factory.of(997, 0xFF11998E, 0xFF38EF7D, R.drawable.msg_info, "О моде AxionGram", "Версия v2.1.0, канал @axion_gram"));
         items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
         items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
         items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
@@ -1020,7 +1020,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             }
             case 997: {
-                AxionSettingsActivity.showAboutModDialog(this);
+                presentFragment(new AxionAboutActivity());
                 break;
             }
         }

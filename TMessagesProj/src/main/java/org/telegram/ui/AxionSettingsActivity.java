@@ -103,7 +103,7 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
         items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
-        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.0.0"));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.1.0"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -294,7 +294,7 @@ public class AxionSettingsActivity extends UniversalFragment {
             presentFragment(new AxionVisualsActivity());
             return;
         } else if (item.id == ID_ABOUT_MOD) {
-            showAboutModDialog(this);
+            presentFragment(new AxionAboutActivity());
             return;
         } else if (item.id == ID_VOICE_CHANGER) {
             showVoiceChangerPicker();

@@ -1685,7 +1685,7 @@ public class Theme {
             if (isDark != UNKNOWN) {
                 return isDark == DARK;
             }
-            if ("Dark Blue".equals(name) || "Night".equals(name) || "Axion Dark".equals(name)) {
+            if ("Dark Blue".equals(name) || "Night".equals(name) || (name != null && name.startsWith("Axion "))) {
                 isDark = DARK;
             } else if ("Blue".equals(name) || "Arctic Blue".equals(name) || "Day".equals(name)) {
                 isDark = LIGHT;

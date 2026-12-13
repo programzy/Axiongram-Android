@@ -284,6 +284,14 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         }
 
         super.dispatchDraw(canvas);
+        if (drawInputBackground) {
+            int eff = org.telegram.messenger.AxionConfig.particleEffect;
+            if (eff <= 0 && org.telegram.messenger.AxionConfig.chatSnow) eff = 1;
+            if (eff > 0) {
+                org.telegram.ui.Components.AxionParticlesEffect.drawInputCap(
+                        canvas, tmpRect.left + dp(14), tmpRect.right - dp(14), tmpRect.top + dp(7), eff);
+            }
+        }
     }
 
     @Override
