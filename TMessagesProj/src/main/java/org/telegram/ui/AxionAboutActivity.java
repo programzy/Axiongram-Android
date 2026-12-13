@@ -130,7 +130,7 @@ public class AxionAboutActivity extends BaseFragment {
         }), LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 6, 0));
 
         toolsRow.addView(makeActionButton(context, "📋 Копировать инфо", 0xFF475569, v -> {
-            String info = "AxionGram v2.1.0 | Telegram 13.2.2 (" + BuildVars.BUILD_VERSION + ") | Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ") | " + Build.MODEL;
+            String info = "AxionGram v2.1.0 | Telegram 13.2.2 | Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ") | " + Build.MANUFACTURER + " " + Build.MODEL;
             ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("axion_info", info));
