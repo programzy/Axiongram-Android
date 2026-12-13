@@ -34,6 +34,8 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_VISUALS = 109;
     private static final int ID_ABOUT_MOD = 110;
     private static final int ID_VOICE_CHANGER = 111;
+    private static final int ID_SILENT_SEND = 112;
+    private static final int ID_MARK_ALL_READ = 113;
     private static final int ID_DISABLE_NEXT_CHANNEL = 30;
     private static final int ID_IPHONE_BUBBLES = 31;
     private static final int ID_HIDE_STORIES = 32;
@@ -103,7 +105,8 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
         items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
-        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.1.0"));
+        items.add(UItem.asButton(ID_MARK_ALL_READ, R.drawable.msg_markunread, "Прочитать все чаты", "В 1 тап"));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.2.0"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -192,6 +195,10 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .setChecked(AxionConfig.confirmCall));
         items.add(UItem.asShadow("Показывает диалог подтверждения перед началом голосового или видеозвонка."));
 
+        items.add(UItem.asCheck(ID_SILENT_SEND, "Тихая отправка сообщений по умолчанию")
+                .setChecked(AxionConfig.silentSendDefault));
+        items.add(UItem.asShadow("Отправляет все сообщения без звука уведомления у собеседника."));
+
         items.add(UItem.asCheck(ID_DISABLE_NEXT_CHANNEL, "Отключить переход на следующий канал")
                 .setChecked(AxionConfig.disableNextChannel));
         items.add(UItem.asShadow("Убирает переключение на следующий канал при прокрутке в самом низу ленты."));
@@ -253,6 +260,25 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .show();
     }
 
+    private void markAllDialogsRead() {
+        try {
+            org.telegram.messenger.MessagesController mc = getMessagesController();
+            if (mc == null) return;
+            java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> dialogs = mc.getAllDialogs();
+            int count = 0;
+            for (int i = 0; i < dialogs.size(); i++) {
+                org.telegram.tgnet.TLRPC.Dialog d = dialogs.get(i);
+                if (d != null && d.unread_count > 0) {
+                    mc.markDialogAsRead(d.id, d.top_message, d.top_message, d.last_message_date, false, 0, 0, true, 0);
+                    count++;
+                }
+            }
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Отмечено прочитанными: " + count).show();
+        } catch (Throwable e) {
+            BulletinFactory.of(this).createErrorBulletin("Ошибка при чтении чатов").show();
+        }
+    }
+
     private void showVoiceChangerPicker() {
         Context context = getParentActivity();
         if (context == null) return;
@@ -299,6 +325,11 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_VOICE_CHANGER) {
             showVoiceChangerPicker();
             return;
+        } else if (item.id == ID_MARK_ALL_READ) {
+            markAllDialogsRead();
+            return;
+        } else if (item.id == ID_SILENT_SEND) {
+            AxionConfig.setSilentSendDefault(!AxionConfig.silentSendDefault);
         } else if (item.id == ID_IPHONE_BUBBLES) {
             AxionConfig.setIphoneBubbles(!AxionConfig.iphoneBubbles);
         } else if (item.id == ID_HIDE_STORIES) {

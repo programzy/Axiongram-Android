@@ -513,13 +513,17 @@ public class AxionVisualsActivity extends UniversalFragment {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
 
-            android.widget.FrameLayout iconPreview = new android.widget.FrameLayout(context);
+            android.widget.ImageView iconPreview = new android.widget.ImageView(context);
             try {
-                iconPreview.setBackgroundResource(icon.background);
-                android.widget.ImageView fg = new android.widget.ImageView(context);
-                fg.setImageResource(icon.foreground);
-                fg.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-                iconPreview.addView(fg, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    android.graphics.drawable.Drawable bgD = androidx.core.content.ContextCompat.getDrawable(context, icon.background);
+                    android.graphics.drawable.Drawable fgD = androidx.core.content.ContextCompat.getDrawable(context, icon.foreground);
+                    iconPreview.setImageDrawable(new android.graphics.drawable.AdaptiveIconDrawable(bgD, fgD));
+                } else {
+                    iconPreview.setBackgroundResource(icon.background);
+                    iconPreview.setImageResource(icon.foreground);
+                }
+                iconPreview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             } catch (Throwable ignored) {}
             if (android.os.Build.VERSION.SDK_INT >= 21) {
                 iconPreview.setClipToOutline(true);
@@ -530,7 +534,7 @@ public class AxionVisualsActivity extends UniversalFragment {
                     }
                 });
             }
-            row.addView(iconPreview, LayoutHelper.createLinear(44, 44, 0, 0, 14, 0));
+            row.addView(iconPreview, LayoutHelper.createLinear(46, 46, 0, 0, 14, 0));
 
             TextView tv = new TextView(context);
             boolean active = LauncherIconController.isEnabled(icon);

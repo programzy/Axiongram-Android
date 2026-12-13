@@ -67,6 +67,7 @@ public class AxionConfig {
     public static boolean compactAvatars = true;
     public static int doubleTapAction = 0;
     public static boolean showCharCounter = false;
+    public static boolean silentSendDefault = false;
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -141,6 +142,7 @@ public class AxionConfig {
                 compactAvatars = preferences.getBoolean("compactAvatars", true);
                 doubleTapAction = preferences.getInt("doubleTapAction", 0);
                 showCharCounter = preferences.getBoolean("showCharCounter", false);
+                silentSendDefault = preferences.getBoolean("silentSendDefault", false);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
@@ -304,6 +306,7 @@ public class AxionConfig {
     }
     public static void setCompactAvatars(boolean value) { compactAvatars = value; save("compactAvatars", value); }
     public static void setShowCharCounter(boolean value) { showCharCounter = value; save("showCharCounter", value); }
+    public static void setSilentSendDefault(boolean value) { silentSendDefault = value; save("silentSendDefault", value); }
     public static void setDoubleTapAction(int action) {
         doubleTapAction = Math.max(0, Math.min(3, action));
         try {

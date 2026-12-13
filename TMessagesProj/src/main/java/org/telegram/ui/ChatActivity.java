@@ -2093,6 +2093,9 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+            if (org.telegram.messenger.AxionConfig.silentSendDefault) {
+                notify = false;
+            }
             if (chatListItemAnimator != null) {
                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
                 if (chatActivityEnterViewAnimateFromTop != 0) {
@@ -33045,20 +33048,39 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
 
-                        for (int s = 0; s < subOpts.size(); s++) {
-                            final int subOptId = subOpts.get(s);
-                            ActionBarMenuSubItem subCell = new ActionBarMenuSubItem(getParentActivity(), s == 0, s == subOpts.size() - 1, themeDelegate);
-                            subCell.setTextAndIcon(subTitles.get(s), subIcons.get(s));
-                            subCell.setOnClickListener(v1 -> processSelectedOption(subOptId));
-                            axSub.addView(subCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                        }
-
-                        final int axSwipeIdx = popupLayout.addViewToSwipeBack(axSub);
-                        cell.setOnClickListener(v1 -> {
-                            if (popupLayout.getSwipeBack() != null) {
-                                popupLayout.getSwipeBack().openForeground(axSwipeIdx);
+                        if (popupLayout.getSwipeBack() != null) {
+                            for (int s = 0; s < subOpts.size(); s++) {
+                                final int subOptId = subOpts.get(s);
+                                ActionBarMenuSubItem subCell = new ActionBarMenuSubItem(getParentActivity(), s == 0, s == subOpts.size() - 1, themeDelegate);
+                                subCell.setTextAndIcon(subTitles.get(s), subIcons.get(s));
+                                subCell.setOnClickListener(v1 -> processSelectedOption(subOptId));
+                                axSub.addView(subCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                             }
-                        });
+                            final int axSwipeIdx = popupLayout.addViewToSwipeBack(axSub);
+                            cell.setOnClickListener(v1 -> {
+                                if (popupLayout.getSwipeBack() != null) {
+                                    popupLayout.getSwipeBack().openForeground(axSwipeIdx);
+                                }
+                            });
+                        } else {
+                            final MessageObject targetMsg = selectedObject;
+                            final MessageObject.GroupedMessages targetGrp = selectedObjectGroup;
+                            final String[] titlesArr = subTitles.toArray(new String[0]);
+                            final int[] optsArr = new int[subOpts.size()];
+                            for (int s = 0; s < subOpts.size(); s++) optsArr[s] = subOpts.get(s);
+                            cell.setOnClickListener(v1 -> {
+                                closeMenu();
+                                if (getParentActivity() == null || optsArr.length == 0) return;
+                                new AlertDialog.Builder(getParentActivity(), themeDelegate)
+                                        .setTitle("⚡ Действия Axion")
+                                        .setItems(titlesArr, (d, which) -> {
+                                            selectedObject = targetMsg;
+                                            selectedObjectGroup = targetGrp;
+                                            processSelectedOption(optsArr[which]);
+                                        })
+                                        .show();
+                            });
+                        }
                     } else {
                         cell.setOnClickListener(v1 -> {
                             if (selectedObject == null || i >= options.size()) {
