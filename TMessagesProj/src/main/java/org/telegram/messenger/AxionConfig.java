@@ -61,6 +61,9 @@ public class AxionConfig {
     public static int avatarGlowStyle = 0;
     public static boolean privacyBlur = false;
     public static int bubbleAlpha = 100;
+    public static boolean iosBlurMenu = true;
+    public static boolean parallax3d = true;
+    public static int voiceChangerMode = 0;
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -129,6 +132,9 @@ public class AxionConfig {
                 avatarGlowStyle = preferences.getInt("avatarGlowStyle", 0);
                 privacyBlur = preferences.getBoolean("privacyBlur", false);
                 bubbleAlpha = preferences.getInt("bubbleAlpha", 100);
+                iosBlurMenu = preferences.getBoolean("iosBlurMenu", true);
+                parallax3d = preferences.getBoolean("parallax3d", true);
+                voiceChangerMode = preferences.getInt("voiceChangerMode", 0);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
@@ -259,7 +265,7 @@ public class AxionConfig {
         }
     }
     public static void setAvatarGlowStyle(int style) {
-        avatarGlowStyle = Math.max(0, Math.min(4, style));
+        avatarGlowStyle = Math.max(0, Math.min(7, style));
         try {
             if (ApplicationLoader.applicationContext != null) {
                 ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
@@ -270,9 +276,33 @@ public class AxionConfig {
     public static String getAvatarGlowName() {
         switch (avatarGlowStyle) {
             case 1: return "Неон циан";
-            case 2: return "Фиолетовый";
-            case 3: return "Золото";
-            case 4: return "Изумруд";
+            case 2: return "Фиолетовый неон";
+            case 3: return "Золотой VIP";
+            case 4: return "❄️ Снежная шапка";
+            case 5: return "🎄 Еловый венок";
+            case 6: return "🎅 Колпак Санты";
+            case 7: return "🍬 Леденец Candy";
+            default: return "Выкл";
+        }
+    }
+    public static void setIosBlurMenu(boolean value) { iosBlurMenu = value; save("iosBlurMenu", value); }
+    public static void setParallax3d(boolean value) { parallax3d = value; save("parallax3d", value); }
+    public static void setVoiceChangerMode(int mode) {
+        voiceChangerMode = Math.max(0, Math.min(5, mode));
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("voiceChangerMode", voiceChangerMode).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getVoiceChangerName() {
+        switch (voiceChangerMode) {
+            case 1: return "🤖 Робот";
+            case 2: return "🎸 Глубокий бас";
+            case 3: return "🐿 Бурундук";
+            case 4: return "📻 Рация";
+            case 5: return "🌊 Эхо";
             default: return "Выкл";
         }
     }

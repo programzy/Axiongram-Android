@@ -1198,6 +1198,70 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     private Runnable recordStartRunnable;
     private DispatchQueue2 recordQueue;
     private DispatchQueue2 fileEncodingQueue;
+    private final float[] axVcRing = new float[2048];
+    private final float[] axVcEcho = new float[16384];
+    private int axVcWriteIdx = 0;
+    private int axVcEchoIdx = 0;
+    private float axVcPhase = 0f;
+    private double axVcModPhase = 0.0;
+    private float axVcLp = 0f;
+
+    private void applyAxionVoiceChanger(ByteBuffer buffer, int len, int sr) {
+        int mode = AxionConfig.voiceChangerMode;
+        if (mode <= 0 || buffer == null || len <= 1) return;
+        int count = len / 2;
+        if (sr <= 0) sr = 48000;
+        for (int i = 0; i < count; i++) {
+            short raw = buffer.getShort(i * 2);
+            float x = raw / 32768f;
+            float out = x;
+            if (mode == 1) {
+                // Робот (Ring modulator 68 Hz + metallic crispness)
+                axVcModPhase += 2.0 * Math.PI * 68.0 / sr;
+                if (axVcModPhase > Math.PI * 2.0) axVcModPhase -= Math.PI * 2.0;
+                out = (float) (x * (0.45 + 0.55 * Math.sin(axVcModPhase)) * 1.25f);
+            } else if (mode == 2 || mode == 3) {
+                // Глубокий бас (0.72x) / Бурундук (1.42x) — 2-tap granular pitch shift
+                axVcRing[axVcWriteIdx] = x;
+                int bufSz = axVcRing.length;
+                float ratio = (mode == 2) ? 0.72f : 1.42f;
+                axVcPhase += ratio - 1.0f;
+                while (axVcPhase < 0) axVcPhase += bufSz;
+                while (axVcPhase >= bufSz) axVcPhase -= bufSz;
+
+                int half = bufSz / 2;
+                float p1 = (axVcWriteIdx - axVcPhase + bufSz) % bufSz;
+                float p2 = (p1 + half) % bufSz;
+
+                int i1 = (int) p1;
+                float s1 = axVcRing[i1] + (axVcRing[(i1 + 1) % bufSz] - axVcRing[i1]) * (p1 - i1);
+                int i2 = (int) p2;
+                float s2 = axVcRing[i2] + (axVcRing[(i2 + 1) % bufSz] - axVcRing[i2]) * (p2 - i2);
+
+                float rel = (axVcPhase / bufSz);
+                float w1 = 1f - Math.abs(rel - 0.5f) * 2f;
+                if (w1 < 0f) w1 = 0f;
+                float w2 = 1f - w1;
+                out = (s1 * w1 + s2 * w2) * 1.15f;
+                axVcWriteIdx = (axVcWriteIdx + 1) % bufSz;
+            } else if (mode == 4) {
+                // Рация (band-limited overdrive)
+                axVcLp = axVcLp * 0.72f + x * 0.28f;
+                float hp = x - axVcLp;
+                out = (float) Math.tanh(hp * 3.8f) * 0.85f;
+            } else if (mode == 5) {
+                // Эхо
+                float delayed = axVcEcho[axVcEchoIdx];
+                out = x * 0.82f + delayed * 0.45f;
+                axVcEcho[axVcEchoIdx] = Math.max(-1f, Math.min(1f, x + delayed * 0.42f));
+                axVcEchoIdx = (axVcEchoIdx + 1) % axVcEcho.length;
+            }
+            if (out > 0.99f) out = 0.99f;
+            if (out < -0.99f) out = -0.99f;
+            buffer.putShort(i * 2, (short) (out * 32767f));
+        }
+    }
+
     private Runnable recordRunnable = new Runnable() {
         @Override
         public void run() {
@@ -1214,6 +1278,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 int len = audioRecorder.read(buffer, buffer.capacity());
                 if (len > 0) {
                     buffer.limit(len);
+                    applyAxionVoiceChanger(buffer, len, sampleRate);
+                    buffer.rewind();
                     double sum = 0;
                     try {
                         long newSamplesCount = samplesCount + len / 2;
@@ -4566,6 +4632,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     public static boolean shouldUseAudioRecorderV2(int account) {
+        if (AxionConfig.voiceChangerMode > 0) return false;
         return SharedSettings.audioRecorderV2Enabled.isSet() ?
             SharedSettings.audioRecorderV2Enabled.get() :
             !MessagesController.getInstance(account).config.audioRecorderV2Disabled.get();

@@ -45,6 +45,9 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_AVATAR_GLOW = 16;
     private static final int ID_BUBBLE_ALPHA = 17;
     private static final int ID_PRIVACY_BLUR = 18;
+    private static final int ID_AXION_THEMES = 19;
+    private static final int ID_PARALLAX_3D = 20;
+    private static final int ID_IOS_BLUR_MENU = 21;
 
     private LinearLayout previewContainer;
     private TextView headerPreviewTv;
@@ -206,16 +209,19 @@ public class AxionVisualsActivity extends UniversalFragment {
         }
 
         items.add(UItem.asHeader("Стиль чатов и анимации"));
+        items.add(UItem.asButton(ID_AXION_THEMES, R.drawable.msg_theme, "Темы AxionGram", Theme.getCurrentTheme() != null ? Theme.getCurrentTheme().name : "Axion Dark"));
         items.add(UItem.asButton(ID_APP_ICON, R.drawable.msg_settings_old, "Иконка приложения", getAppIconLabel()));
         items.add(UItem.asButton(ID_FONT_STYLE, R.drawable.msg_edit, "Шрифт интерфейса", getFontLabel()));
         items.add(UItem.asButton(ID_AVATAR_RADIUS, R.drawable.settings_account, "Форма аватарок", getAvatarLabel()));
-        items.add(UItem.asButton(ID_AVATAR_GLOW, R.drawable.msg_palette, "Обводка аватарок (свечение)", AxionConfig.getAvatarGlowName()));
+        items.add(UItem.asButton(ID_AVATAR_GLOW, R.drawable.msg_palette, "Рамка аватарок (новогодние и неон)", AxionConfig.getAvatarGlowName()));
         items.add(UItem.asButton(ID_BUBBLE_RADIUS, R.drawable.settings_chat, "Форма пузырей сообщений", getBubbleLabel()));
         items.add(UItem.asButton(ID_BUBBLE_ALPHA, R.drawable.msg_theme, "Прозрачность пузырей (Glass)", AxionConfig.getBubbleAlphaName()));
         items.add(UItem.asButton(ID_ANIM_SPEED, R.drawable.settings_power, "Скорость анимаций", getSpeedLabel()));
         items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)").setChecked(AxionConfig.showSecondsInTime));
-        items.add(UItem.asButton(ID_CHAT_SNOW, R.drawable.msg_theme, "Эффект частиц в чатах (снег и др.)", AxionConfig.getParticleEffectName()));
+        items.add(UItem.asButton(ID_CHAT_SNOW, R.drawable.msg_theme, "Эффект частиц и шапка ввода", AxionConfig.getParticleEffectName()));
+        items.add(UItem.asCheck(ID_PARALLAX_3D, "3D-параллакс в чатах (гироскоп)").setChecked(AxionConfig.parallax3d));
+        items.add(UItem.asCheck(ID_IOS_BLUR_MENU, "Выделение сообщений как на iPhone (размытый фон)").setChecked(AxionConfig.iosBlurMenu));
 
         items.add(UItem.asHeader("Главный экран, профиль и приватность"));
         items.add(UItem.asCheck(ID_AXION_HEADER, "Заголовок «AxionGram» вместо Telegram").setChecked(AxionConfig.axionHeaderTitle));
@@ -239,13 +245,16 @@ public class AxionVisualsActivity extends UniversalFragment {
 
     private String getFontLabel() {
         switch (AxionConfig.customFontStyle) {
-            case 1: return "Системный";
-            case 2: return "Рукописный (Casual)";
-            case 3: return "Тонкий (Light)";
-            case 4: return "Сжатый (Condensed)";
-            case 5: return "Классический (Serif)";
-            case 6: return "Хакерский (Monospace)";
-            default: return "Telegram (Roboto)";
+            case 1: return "System Sans";
+            case 2: return "Merriweather Serif";
+            case 3: return "Gram Display";
+            case 4: return "Light";
+            case 5: return "Condensed";
+            case 6: return "Monospace";
+            case 7: return "Extra Bold";
+            case 8: return "Casual";
+            case 9: return "Thin";
+            default: return "Roboto";
         }
     }
 
@@ -274,9 +283,16 @@ public class AxionVisualsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == ID_APP_ICON) {
+        if (item.id == ID_AXION_THEMES) {
+            showThemesPicker();
+            return;
+        } else if (item.id == ID_APP_ICON) {
             showAppIconPicker();
             return;
+        } else if (item.id == ID_PARALLAX_3D) {
+            AxionConfig.setParallax3d(!AxionConfig.parallax3d);
+        } else if (item.id == ID_IOS_BLUR_MENU) {
+            AxionConfig.setIosBlurMenu(!AxionConfig.iosBlurMenu);
         } else if (item.id == ID_FONT_STYLE) {
             showFontPicker();
             return;
@@ -338,9 +354,18 @@ public class AxionVisualsActivity extends UniversalFragment {
     private void showAvatarGlowPicker() {
         Context context = getParentActivity();
         if (context == null) return;
-        final String[] labels = new String[] { "Выкл", "Неон циан", "Фиолетовый", "Золото", "Изумруд" };
+        final String[] labels = new String[] {
+                "Выкл",
+                "Неон циан",
+                "Фиолетовый неон",
+                "Золотой VIP",
+                "❄️ Снежная шапка (Новый год)",
+                "🎄 Еловый венок (Новый год)",
+                "🎅 Колпак Санты (Новый год)",
+                "🍬 Леденец Candy (Новый год)"
+        };
         new AlertDialog.Builder(context, getResourceProvider())
-                .setTitle("Обводка аватарок")
+                .setTitle("Рамка аватарок")
                 .setItems(labels, (d, which) -> {
                     AxionConfig.setAvatarGlowStyle(which);
                     broadcastLiveVisualUpdate();
@@ -382,35 +407,145 @@ public class AxionVisualsActivity extends UniversalFragment {
                 .show();
     }
 
+    private void showThemesPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[][] items = new String[][] {
+                {"Axion Dark", "Axion Dark (Cyber Cyan)", "0xFF00D2FF"},
+                {"Axion OLED", "Axion OLED (Чистый чёрный)", "0xFF00A8FF"},
+                {"Axion Sakura", "Axion Sakura (Сакура)", "0xFFFF7597"},
+                {"Axion Emerald", "Axion Emerald (Изумруд)", "0xFF10B981"},
+                {"Axion Amethyst", "Axion Amethyst (Аметист)", "0xFFA855F7"},
+                {"Axion Sunset", "Axion Sunset (Золотой закат)", "0xFFF59E0B"},
+                {"Dark Blue", "Dark Blue (Тёмно-синяя)", "0xFF3E88F7"},
+                {"Night", "Night (Тёмная)", "0xFF5288C1"},
+                {"Arctic Blue", "Arctic (Светлая)", "0xFF3A86FF"},
+                {"Day", "Day (Классическая)", "0xFF2AABEE"}
+        };
+
+        android.widget.ScrollView sv = new android.widget.ScrollView(context);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+        sv.addView(list);
+
+        final AlertDialog[] holder = new AlertDialog[1];
+        String activeName = Theme.getCurrentTheme() != null ? Theme.getCurrentTheme().name : "";
+        for (final String[] entry : items) {
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10));
+
+            View dot = new View(context);
+            GradientDrawable gd = new GradientDrawable();
+            gd.setShape(GradientDrawable.OVAL);
+            gd.setColor((int) Long.parseLong(entry[2].substring(2), 16));
+            dot.setBackground(gd);
+            row.addView(dot, LayoutHelper.createLinear(28, 28, 0, 0, 14, 0));
+
+            TextView tv = new TextView(context);
+            tv.setText(entry[1] + (entry[0].equals(activeName) ? "  ✓" : ""));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            tv.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+            row.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            row.setOnClickListener(v -> {
+                Theme.ThemeInfo ti = Theme.getTheme(entry[0]);
+                if (ti != null) {
+                    Theme.applyTheme(ti, false);
+                    broadcastLiveVisualUpdate();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Тема «" + entry[0] + "» применена").show();
+                }
+                if (holder[0] != null) holder[0].dismiss();
+            });
+            list.addView(row);
+        }
+
+        holder[0] = new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Темы AxionGram")
+                .setView(sv)
+                .setNegativeButton("Закрыть", null)
+                .create();
+        holder[0].show();
+    }
+
     private void showAppIconPicker() {
         Context context = getParentActivity();
         if (context == null) return;
         final LauncherIconController.LauncherIcon[] icons = LauncherIconController.LauncherIcon.values();
-        String[] labels = new String[icons.length];
-        for (int i = 0; i < icons.length; i++) {
-            labels[i] = LocaleController.getString(icons[i].title);
+
+        android.widget.ScrollView sv = new android.widget.ScrollView(context);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+        sv.addView(list);
+
+        final AlertDialog[] holder = new AlertDialog[1];
+        for (final LauncherIconController.LauncherIcon icon : icons) {
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
+
+            android.widget.FrameLayout iconPreview = new android.widget.FrameLayout(context);
+            try {
+                iconPreview.setBackgroundResource(icon.background);
+                android.widget.ImageView fg = new android.widget.ImageView(context);
+                fg.setImageResource(icon.foreground);
+                fg.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                iconPreview.addView(fg, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            } catch (Throwable ignored) {}
+            if (android.os.Build.VERSION.SDK_INT >= 21) {
+                iconPreview.setClipToOutline(true);
+                iconPreview.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, android.graphics.Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), AndroidUtilities.dp(12));
+                    }
+                });
+            }
+            row.addView(iconPreview, LayoutHelper.createLinear(44, 44, 0, 0, 14, 0));
+
+            TextView tv = new TextView(context);
+            boolean active = LauncherIconController.isEnabled(icon);
+            tv.setText(LocaleController.getString(icon.title) + (active ? "  ✓" : ""));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            tv.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            tv.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+            row.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            row.setOnClickListener(v -> {
+                LauncherIconController.setIcon(icon);
+                broadcastLiveVisualUpdate();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Иконка изменена").show();
+                if (holder[0] != null) holder[0].dismiss();
+            });
+            list.addView(row);
         }
-        new AlertDialog.Builder(context, getResourceProvider())
+
+        holder[0] = new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Иконка приложения")
-                .setItems(labels, (d, which) -> {
-                    LauncherIconController.setIcon(icons[which]);
-                    broadcastLiveVisualUpdate();
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Иконка изменена").show();
-                })
-                .show();
+                .setView(sv)
+                .setNegativeButton("Закрыть", null)
+                .create();
+        holder[0].show();
     }
 
     private void showFontPicker() {
         Context context = getParentActivity();
         if (context == null) return;
         final String[] labels = new String[] {
-                "Telegram (Roboto)",
-                "Системный (Sans-Serif)",
-                "Рукописный (Casual)",
-                "Тонкий (Light)",
-                "Сжатый (Condensed)",
-                "Классический (Serif)",
-                "Хакерский (Monospace)"
+                "Roboto",
+                "System Sans",
+                "Merriweather Serif",
+                "Gram Display",
+                "Light",
+                "Condensed",
+                "Monospace",
+                "Extra Bold",
+                "Casual",
+                "Thin"
         };
         new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Шрифт интерфейса")

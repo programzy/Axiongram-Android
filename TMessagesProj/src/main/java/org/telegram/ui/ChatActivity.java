@@ -1262,6 +1262,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_REPEAT_MESSAGE = 13375;
     public final static int OPTION_TRANSLATE_AXION = 13376;
     public final static int OPTION_SAVE_TO_NOTES = 13377;
+    public final static int OPTION_INSTALL_AXN = 13378;
     public final static int OPTION_PIN = 13;
     public final static int OPTION_UNPIN = 14;
     public final static int OPTION_ADD_CONTACT = 15;
@@ -1714,6 +1715,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int view_as_topics = 59;
 
     private final static int search = 40;
+    private final static int axion_jump_first_msg = 13380;
 
     private final static int topic_close = 60;
     private final static int open_forum = 61;
@@ -3997,6 +3999,8 @@ public class ChatActivity extends BaseFragment implements
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/settings", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
+                } else if (id == axion_jump_first_msg) {
+                    scrollToMessageId(1, 0, true, 0, true, 0);
                 } else if (id == translate) {
                     getMessagesController().getTranslateController().setHideTranslateDialog(getDialogId(), false, true);
                     if (!getMessagesController().getTranslateController().toggleTranslatingDialog(getDialogId(), true)) {
@@ -4446,6 +4450,7 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
             }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
+                headerItem.lazilyAddSubItem(axion_jump_first_msg, R.drawable.msg_pin, "К первому сообщению");
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
@@ -5638,16 +5643,48 @@ public class ChatActivity extends BaseFragment implements
                         transitionOffset = (chatListView.getMeasuredHeight() - pullingDownOffset) * pullingDownAnimateProgress;
                     }
                     canvas.translate(0, drawingChatListViewYoffset = -pullingDownOffset - transitionOffset);
-                    drawChatBackgroundElements(canvas);
-                    drawAxionSnow(canvas);
-                    super.dispatchDraw(canvas);
-                    drawChatForegroundElements(canvas);
+                    if (org.telegram.messenger.AxionConfig.parallax3d && (axParallaxX != 0f || axParallaxY != 0f)) {
+                        canvas.save();
+                        canvas.translate(axParallaxX * dp(8), axParallaxY * dp(8));
+                        drawChatBackgroundElements(canvas);
+                        canvas.restore();
+                        canvas.save();
+                        canvas.translate(axParallaxX * dp(18), axParallaxY * dp(18));
+                        drawAxionSnow(canvas);
+                        canvas.restore();
+                        canvas.save();
+                        canvas.translate(-axParallaxX * dp(4), -axParallaxY * dp(4));
+                        super.dispatchDraw(canvas);
+                        drawChatForegroundElements(canvas);
+                        canvas.restore();
+                    } else {
+                        drawChatBackgroundElements(canvas);
+                        drawAxionSnow(canvas);
+                        super.dispatchDraw(canvas);
+                        drawChatForegroundElements(canvas);
+                    }
                     canvas.restoreToCount(restoreToCount);
                 } else {
-                    drawChatBackgroundElements(canvas);
-                    drawAxionSnow(canvas);
-                    super.dispatchDraw(canvas);
-                    drawChatForegroundElements(canvas);
+                    if (org.telegram.messenger.AxionConfig.parallax3d && (axParallaxX != 0f || axParallaxY != 0f)) {
+                        canvas.save();
+                        canvas.translate(axParallaxX * dp(8), axParallaxY * dp(8));
+                        drawChatBackgroundElements(canvas);
+                        canvas.restore();
+                        canvas.save();
+                        canvas.translate(axParallaxX * dp(18), axParallaxY * dp(18));
+                        drawAxionSnow(canvas);
+                        canvas.restore();
+                        canvas.save();
+                        canvas.translate(-axParallaxX * dp(4), -axParallaxY * dp(4));
+                        super.dispatchDraw(canvas);
+                        drawChatForegroundElements(canvas);
+                        canvas.restore();
+                    } else {
+                        drawChatBackgroundElements(canvas);
+                        drawAxionSnow(canvas);
+                        super.dispatchDraw(canvas);
+                        drawChatForegroundElements(canvas);
+                    }
                 }
                 canvas.restore();
             }
@@ -6473,6 +6510,7 @@ public class ChatActivity extends BaseFragment implements
                             canvas.translate(dp(24) * getSideMenuAlpha(), 0f);
                         }
                         imageReceiver.draw(canvas);
+                        org.telegram.ui.Components.AxionAvatarFrameHelper.drawFrame(canvas, imageReceiver);
                         canvas.restore();
 
                         if (!replaceAnimation && child.getTranslationY() != 0) {
@@ -11215,7 +11253,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void dimBehindView(View view, boolean enable) {
-        dimBehindView(view, false, enable);
+        dimBehindView(view, enable && org.telegram.messenger.AxionConfig.iosBlurMenu, enable);
     }
 
     private void dimBehindView(View view, boolean blur, boolean enable) {
@@ -11243,7 +11281,7 @@ public class ChatActivity extends BaseFragment implements
         }
     }
     public void dimBehindView(boolean enable) {
-        dimBehindView(enable ? 0.2f : 0, false, true);
+        dimBehindView(enable ? 0.2f : 0, enable && org.telegram.messenger.AxionConfig.iosBlurMenu, true);
     }
 
     private void checkInstantCameraView() {
@@ -30712,8 +30750,52 @@ public class ChatActivity extends BaseFragment implements
     Bulletin.Delegate bulletinDelegate;
 
     @Override
+    private android.hardware.SensorManager axSensorManager;
+    private android.hardware.SensorEventListener axParallaxListener;
+    private float axParallaxX = 0f;
+    private float axParallaxY = 0f;
+
+    private void startAxionParallax() {
+        if (!org.telegram.messenger.AxionConfig.parallax3d || getParentActivity() == null) return;
+        try {
+            if (axSensorManager == null) {
+                axSensorManager = (android.hardware.SensorManager) getParentActivity().getSystemService(Context.SENSOR_SERVICE);
+            }
+            if (axSensorManager == null) return;
+            android.hardware.Sensor accel = axSensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+            if (accel == null) return;
+            if (axParallaxListener == null) {
+                axParallaxListener = new android.hardware.SensorEventListener() {
+                    @Override
+                    public void onSensorChanged(android.hardware.SensorEvent event) {
+                        if (!org.telegram.messenger.AxionConfig.parallax3d) return;
+                        float gx = Math.max(-1f, Math.min(1f, event.values[0] / 6f));
+                        float gy = Math.max(-1f, Math.min(1f, (event.values[1] - 4f) / 6f));
+                        axParallaxX = axParallaxX * 0.85f + (-gx) * 0.15f;
+                        axParallaxY = axParallaxY * 0.85f + gy * 0.15f;
+                        if (chatListView != null) {
+                            chatListView.invalidate();
+                        }
+                    }
+                    @Override
+                    public void onAccuracyChanged(android.hardware.Sensor sensor, int accuracy) {}
+                };
+            }
+            axSensorManager.registerListener(axParallaxListener, accel, android.hardware.SensorManager.SENSOR_DELAY_UI);
+        } catch (Throwable ignored) {}
+    }
+
+    private void stopAxionParallax() {
+        try {
+            if (axSensorManager != null && axParallaxListener != null) {
+                axSensorManager.unregisterListener(axParallaxListener);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     public void onResume() {
         super.onResume();
+        startAxionParallax();
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (openImport && getSendMessagesHelper().getImportingHistory(dialog_id) != null) {
@@ -30930,6 +31012,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onPause() {
         super.onPause();
+        stopAxionParallax();
         scrolling = false;
         if (scrimPopupWindow != null) {
             scrimPopupWindow.setPauseNotifications(false);
@@ -35035,6 +35118,28 @@ public class ChatActivity extends BaseFragment implements
             case OPTION_VIEW_EDIT_HISTORY: {
                 if (selectedObject != null) {
                     showAxionEditHistoryDialog(selectedObject);
+                }
+                selectedObject = null;
+                selectedObjectGroup = null;
+                selectedObjectToEditCaption = null;
+                break;
+            }
+            case OPTION_INSTALL_AXN: {
+                if (selectedObject != null && selectedObject.messageOwner != null && getParentActivity() != null) {
+                    java.io.File docFile = getFileLoader().getPathToMessage(selectedObject.messageOwner);
+                    if (docFile == null || !docFile.exists()) {
+                        if (selectedObject.getDocument() != null) {
+                            getFileLoader().loadFile(selectedObject.getDocument(), selectedObject, FileLoader.PRIORITY_HIGH, 1);
+                        }
+                        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, "Загрузка файла... Нажмите снова через секунду").show();
+                    } else {
+                        org.telegram.messenger.AxionPluginManager.PluginInfo pl = org.telegram.messenger.AxionPluginManager.importFromFile(docFile);
+                        if (pl != null) {
+                            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, "Плагин «" + pl.name + "» установлен!").show();
+                        } else {
+                            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createErrorBulletin("Неверный формат плагина .axn").show();
+                        }
+                    }
                 }
                 selectedObject = null;
                 selectedObjectGroup = null;
@@ -41875,7 +41980,7 @@ public class ChatActivity extends BaseFragment implements
             scrimViewReaction = null;
             scrimViewTask = task.id;
             scrimViewReactionAnimated = false;
-            dimBehindView(cell, false, true);
+            dimBehindView(cell, org.telegram.messenger.AxionConfig.iosBlurMenu, true);
             hideHints(false);
             if (topUndoView != null) {
                 topUndoView.hide(true, 1);
@@ -47580,6 +47685,12 @@ public class ChatActivity extends BaseFragment implements
                 items.add("Скрыть локально");
                 options.add(OPTION_LOCAL_DELETE);
                 icons.add(R.drawable.msg_delete);
+            }
+            String docName = selectedObject.getDocumentName();
+            if (docName != null && (docName.toLowerCase().endsWith(".axn") || docName.toLowerCase().endsWith(".json")) && !options.contains(OPTION_INSTALL_AXN)) {
+                items.add("Установить плагин (.axn)");
+                options.add(OPTION_INSTALL_AXN);
+                icons.add(R.drawable.msg_add);
             }
         }
 

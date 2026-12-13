@@ -4133,6 +4133,27 @@ public class Theme {
         themes.add(themeInfo);
         themesDict.put("Axion Dark", themeInfo);
 
+        String[][] axionExtraThemes = new String[][] {
+                {"Axion OLED", "axion_oled.attheme", "0xff000000", "0xff0d1117", "0xff0f2744", "0xFF00D2FF"},
+                {"Axion Sakura", "axion_sakura.attheme", "0xff160e16", "0xff251726", "0xff4a203a", "0xFFFF7597"},
+                {"Axion Emerald", "axion_emerald.attheme", "0xff091412", "0xff11221f", "0xff0f3d31", "0xFF10B981"},
+                {"Axion Amethyst", "axion_amethyst.attheme", "0xff110d1b", "0xff1d162e", "0xff3b1e66", "0xFFA855F7"},
+                {"Axion Sunset", "axion_sunset.attheme", "0xff16110d", "0xff261e17", "0xff4d3111", "0xFFF59E0B"}
+        };
+        for (int i = 0; i < axionExtraThemes.length; i++) {
+            String[] t = axionExtraThemes[i];
+            ThemeInfo axTheme = new ThemeInfo();
+            axTheme.name = t[0];
+            axTheme.assetName = t[1];
+            axTheme.previewBackgroundColor = (int) Long.parseLong(t[2].substring(2), 16);
+            axTheme.previewInColor = (int) Long.parseLong(t[3].substring(2), 16);
+            axTheme.previewOutColor = (int) Long.parseLong(t[4].substring(2), 16);
+            axTheme.sortIndex = 6 + i;
+            axTheme.accentBaseColor = (int) Long.parseLong(t[5].substring(2), 16);
+            themes.add(axTheme);
+            themesDict.put(t[0], axTheme);
+        }
+
         String themesString = themeConfig.getString("themes2", null);
 
         int remoteVersion = themeConfig.getInt("remote_version", 0);

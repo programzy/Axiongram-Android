@@ -34,6 +34,7 @@ public class AxionPluginManager {
         public boolean isMine;
         public String rulePattern;
         public String ruleReplacement;
+        public String rawCode;
 
         public PluginInfo(String id, String name, String author, String version, String category, String description, String icon, boolean installed, boolean enabled, boolean isMine) {
             this.id = id;
@@ -82,6 +83,7 @@ public class AxionPluginManager {
                     );
                     p.rulePattern = obj.optString("pattern", "");
                     p.ruleReplacement = obj.optString("replacement", "");
+                    p.rawCode = obj.optString("rawCode", "");
                     plugins.put(p.id, p);
                 }
             }
@@ -107,6 +109,7 @@ public class AxionPluginManager {
                 obj.put("isMine", p.isMine);
                 obj.put("pattern", p.rulePattern != null ? p.rulePattern : "");
                 obj.put("replacement", p.ruleReplacement != null ? p.ruleReplacement : "");
+                obj.put("rawCode", p.rawCode != null ? p.rawCode : "");
                 arr.put(obj);
             }
             SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("axion_plugins_v2", Context.MODE_PRIVATE);
@@ -186,24 +189,137 @@ public class AxionPluginManager {
     }
 
     public static synchronized boolean importFromJson(String jsonStr) {
+        return importFromAxnString(jsonStr, null) != null;
+    }
+
+    public static synchronized PluginInfo importFromAxnString(String rawContent, String fileName) {
         loadPlugins();
+        if (rawContent == null || rawContent.trim().isEmpty()) return null;
+        String trimmed = rawContent.trim();
         try {
-            JSONObject obj = new JSONObject(jsonStr.trim());
-            String name = obj.getString("name");
-            String pattern = obj.getString("pattern");
-            String replacement = obj.getString("replacement");
-            String author = obj.optString("author", "Community");
-            String version = obj.optString("version", "1.0.0");
-            String desc = obj.optString("description", "Плагин: " + pattern + " → " + replacement);
-            String id = obj.optString("id", "user_" + System.currentTimeMillis());
-            PluginInfo p = new PluginInfo(id, name, author, version, CAT_MINE, desc, obj.optString("icon", "🧩"), true, true, true);
-            p.rulePattern = pattern;
-            p.ruleReplacement = replacement;
-            plugins.put(id, p);
-            saveStateToPrefs();
-            return true;
+            if (trimmed.startsWith("{")) {
+                JSONObject obj = new JSONObject(trimmed);
+                String name = obj.optString("name", fileName != null ? fileName.replace(".axn", "") : "Axion Plugin");
+                String pattern = obj.optString("pattern", "");
+                String replacement = obj.optString("replacement", "");
+                if (pattern.isEmpty() && obj.has("rules")) {
+                    JSONArray rules = obj.optJSONArray("rules");
+                    if (rules != null && rules.length() > 0) {
+                        JSONObject r0 = rules.optJSONObject(0);
+                        if (r0 != null) {
+                            pattern = r0.optString("pattern", "");
+                            replacement = r0.optString("replacement", "");
+                        }
+                    }
+                }
+                String author = obj.optString("author", "Community");
+                String version = obj.optString("version", "1.0.0");
+                String desc = obj.optString("description", pattern.isEmpty() ? "Плагин (.axn)" : ("Плагин: " + pattern + " → " + replacement));
+                String id = obj.optString("id", "axn_" + System.currentTimeMillis());
+                PluginInfo p = new PluginInfo(id, name, author, version, CAT_MINE, desc, obj.optString("icon", "🧩"), true, true, true);
+                p.rulePattern = pattern;
+                p.ruleReplacement = replacement;
+                p.rawCode = trimmed;
+                plugins.put(id, p);
+                saveStateToPrefs();
+                return p;
+            } else if (trimmed.startsWith("[")) {
+                JSONArray arr = new JSONArray(trimmed);
+                PluginInfo last = null;
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject obj = arr.optJSONObject(i);
+                    if (obj != null) {
+                        last = importFromAxnString(obj.toString(), fileName);
+                    }
+                }
+                return last;
+            } else {
+                // Python-style .axn / .py metadata & simple rule parser (__name__, __author__, __version__, __description__, pattern/replacement)
+                String name = extractPyVar(trimmed, "__name__", fileName != null ? fileName.replace(".axn", "").replace(".py", "") : "Python Plugin");
+                String author = extractPyVar(trimmed, "__author__", "Community");
+                String version = extractPyVar(trimmed, "__version__", "1.0.0");
+                String desc = extractPyVar(trimmed, "__description__", "Python/Script плагин (.axn)");
+                String id = extractPyVar(trimmed, "__id__", "py_" + Math.abs(name.hashCode()));
+                String pattern = extractPyVar(trimmed, "__pattern__", "");
+                String replacement = extractPyVar(trimmed, "__replacement__", "");
+                PluginInfo p = new PluginInfo(id, name, author, version, CAT_MINE, desc, "🐍", true, true, true);
+                p.rulePattern = pattern;
+                p.ruleReplacement = replacement;
+                p.rawCode = trimmed;
+                plugins.put(id, p);
+                saveStateToPrefs();
+                return p;
+            }
         } catch (Throwable e) {
-            return false;
+            AxionLogger.e("PLUGINS", "importFromAxnString failed", e);
+            return null;
+        }
+    }
+
+    private static String extractPyVar(String src, String varName, String defVal) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(?m)^\\s*" + java.util.regex.Pattern.quote(varName) + "\\s*=\\s*[\"']([^\"']+)[\"']")
+                    .matcher(src);
+            if (m.find()) {
+                return m.group(1).trim();
+            }
+        } catch (Throwable ignored) {}
+        return defVal;
+    }
+
+    public static PluginInfo importFromFile(java.io.File file) {
+        if (file == null || !file.exists()) return null;
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(file)) {
+            return importFromInputStream(fis, file.getName());
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    public static PluginInfo importFromInputStream(java.io.InputStream is, String fileName) {
+        if (is == null) return null;
+        try {
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = is.read(buf)) > 0 && baos.size() < 512 * 1024) {
+                baos.write(buf, 0, n);
+            }
+            return importFromAxnString(baos.toString("UTF-8"), fileName);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    public static java.io.File exportPluginToAxnFile(Context context, PluginInfo p) {
+        if (context == null || p == null) return null;
+        try {
+            String content;
+            if (p.rawCode != null && !p.rawCode.trim().isEmpty()) {
+                content = p.rawCode;
+            } else {
+                JSONObject obj = new JSONObject();
+                obj.put("id", p.id);
+                obj.put("name", p.name);
+                obj.put("author", p.author);
+                obj.put("version", p.version);
+                obj.put("description", p.description);
+                obj.put("icon", p.icon);
+                obj.put("pattern", p.rulePattern != null ? p.rulePattern : "");
+                obj.put("replacement", p.ruleReplacement != null ? p.ruleReplacement : "");
+                content = obj.toString(2);
+            }
+            String safeName = (p.id != null ? p.id : "plugin").replaceAll("[^a-zA-Z0-9_\\-]", "_");
+            java.io.File outDir = new java.io.File(context.getCacheDir(), "axion_plugins");
+            if (!outDir.exists()) outDir.mkdirs();
+            java.io.File outFile = new java.io.File(outDir, safeName + ".axn");
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                fos.write(content.getBytes("UTF-8"));
+            }
+            return outFile;
+        } catch (Throwable e) {
+            return null;
         }
     }
 

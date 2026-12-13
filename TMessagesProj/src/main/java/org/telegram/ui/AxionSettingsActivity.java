@@ -32,6 +32,7 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_STATS = 106;
     private static final int ID_VISUALS = 109;
     private static final int ID_ABOUT_MOD = 110;
+    private static final int ID_VOICE_CHANGER = 111;
     private static final int ID_DISABLE_NEXT_CHANNEL = 30;
     private static final int ID_IPHONE_BUBBLES = 31;
     private static final int ID_HIDE_STORIES = 32;
@@ -100,7 +101,8 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
         items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
-        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v1.9.0"));
+        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.msg_voice_unmuted, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.0.0"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -116,20 +118,12 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .setChecked(AxionConfig.utmCleaner));
         items.add(UItem.asShadow("Автоматически удаляет utm_*, fbclid, gclid, igshid, si из отправляемых ссылок."));
 
-        items.add(UItem.asCheck(ID_FANCY_TEXT, "Умное форматирование (/upper, /vapor)")
-                .setChecked(AxionConfig.fancyText));
-        items.add(UItem.asShadow("Поддержка /upper текст, /vapor текст и /reverse текст в исходящих сообщениях."));
-
         items.add(UItem.asCheck(ID_LIVE_TRANSLATE, "Live Translate (перевод в меню сообщения)")
                 .setChecked(AxionConfig.liveTranslate));
         items.add(UItem.asShadow("Добавляет пункт «Перевести (Axion)» в меню любого сообщения."));
 
         items.add(UItem.asButton(ID_WORD_FILTER, "🛡️ Антиспойлер / Фильтр слов", AxionConfig.wordFilterEnabled ? "Вкл" : "Выкл"));
         items.add(UItem.asShadow("Скрывает указанные слова или спойлеры в чатах, заменяя их на [скрыто]."));
-
-        items.add(UItem.asCheck(ID_FOCUS_MODE, "🎯 Режим концентрации (Focus Mode)")
-                .setChecked(AxionConfig.focusMode));
-        items.add(UItem.asShadow("Режим фокусировки для спокойного чтения и работы без лишних отвлечений."));
 
         items.add(UItem.asHeader("Приватность и статус"));
         items.add(UItem.asCheck(ID_GHOST_MODE, "Режим призрака")
@@ -223,22 +217,7 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .setChecked(AxionConfig.localPremium));
         items.add(UItem.asShadow("Активирует премиум-статус клиента: звезда в профиле, кастомные эмодзи и реакции, расшифровка голосовых (Speech-to-Text), удвоенные лимиты чатов и папок, эксклюзивные иконки приложения."));
 
-        items.add(UItem.asHeader("Кастомизация профиля и экран"));
-        items.add(UItem.asCheck(ID_IPHONE_BUBBLES, "Стильные пузыри как на iPhone (20dp)")
-                .setChecked(AxionConfig.iphoneBubbles));
-        items.add(UItem.asShadow("Делает углы пузырей сообщений плавными и закруглёнными в стиле iOS."));
-
-        items.add(UItem.asCheck(ID_HIDE_STORIES, "Скрыть истории (Stories)")
-                .setChecked(AxionConfig.hideStories));
-        items.add(UItem.asShadow("Полностью убирает панель историй над списком чатов."));
-
-        items.add(UItem.asCheck(ID_AXION_HEADER, "Заголовок «AxionGram» вместо Telegram")
-                .setChecked(AxionConfig.axionHeaderTitle));
-        items.add(UItem.asShadow("Отображает название AxionGram по центру верхней панели на главном экране."));
-
-        items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста")
-                .setChecked(AxionConfig.smoothTyping));
-        items.add(UItem.asShadow("Включает плавное скольжение курсора при вводе текста (как в iOS / AyuGram)."));
+        items.add(UItem.asHeader("Кастомизация профиля"));
 
         String unVal = AxionConfig.customUsernameEnabled ?
             (AxionConfig.customUsername.isEmpty() ? "Вкл" : ("@" + AxionConfig.customUsername)) : "Выкл";
@@ -250,18 +229,18 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(unDesc));
     }
 
-    private void showAboutModDialog() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        new AlertDialog.Builder(context, getResourceProvider())
-                .setTitle("AxionGram v1.9.0")
+    public static void showAboutModDialog(org.telegram.ui.ActionBar.BaseFragment fragment) {
+        if (fragment == null || fragment.getParentActivity() == null) return;
+        Context context = fragment.getParentActivity();
+        new AlertDialog.Builder(context, fragment.getResourceProvider())
+                .setTitle("AxionGram v2.0.0")
                 .setMessage(
-                        "Кастомный Android-клиент Telegram с акцентом на визуал, приватность и удобство:\n\n" +
-                        "• Режим призрака и стримера (скрытие номера, чтения, набора)\n" +
-                        "• Анти-удаление и история изменений сообщений\n" +
-                        "• Живой визуал: шрифты, скругление и обводка аватарок, Glass-пузыри, частицы в чатах, Privacy Blur\n" +
-                        "• Локальный Premium, заметки и диагностика AxionLogger\n\n" +
-                        "База Telegram: 13.2.2 (arm64-v8a)\nКанал: @axion_gram"
+                        "Кастомный Android-клиент Telegram с акцентом на визуал, плагины, приватность и удобство:\n\n" +
+                        "• Маркет плагинов с импортом/экспортом .axn прямо из чатов и проводника\n" +
+                        "• Голосовой модулятор (Voice Changer), 3D-параллакс в чатах\n" +
+                        "• Новогодние и неоновые рамки аватарок, шапки над полем ввода, iOS-выделение, Glass-пузыри и темы Axion\n" +
+                        "• Режим призрака и стримера, анти-удаление и история изменений\n\n" +
+                        "База Telegram: 13.2.2 (arm64-v8a)\nНаш канал: @axion_gram"
                 )
                 .setPositiveButton("Наш Telegram-канал", (d, w) -> {
                     org.telegram.messenger.browser.Browser.openUrl(context, "https://t.me/axion_gram");
@@ -270,6 +249,20 @@ public class AxionSettingsActivity extends UniversalFragment {
                     org.telegram.messenger.browser.Browser.openUrl(context, "https://github.com/programzy/Axiongram-Android/releases");
                 })
                 .setNegativeButton("Закрыть", null)
+                .show();
+    }
+
+    private void showVoiceChangerPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Выкл (Обычный голос)", "🤖 Робот", "🎸 Глубокий бас", "🐿 Бурундук", "📻 Рация", "🌊 Эхо" };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Голосовой модулятор")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setVoiceChangerMode(which);
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Голос: " + AxionConfig.getVoiceChangerName()).show();
+                })
                 .show();
     }
 
@@ -300,7 +293,10 @@ public class AxionSettingsActivity extends UniversalFragment {
             presentFragment(new AxionVisualsActivity());
             return;
         } else if (item.id == ID_ABOUT_MOD) {
-            showAboutModDialog();
+            showAboutModDialog(this);
+            return;
+        } else if (item.id == ID_VOICE_CHANGER) {
+            showVoiceChangerPicker();
             return;
         } else if (item.id == ID_IPHONE_BUBBLES) {
             AxionConfig.setIphoneBubbles(!AxionConfig.iphoneBubbles);

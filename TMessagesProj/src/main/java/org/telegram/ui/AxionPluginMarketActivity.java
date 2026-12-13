@@ -1,10 +1,15 @@
 package org.telegram.ui;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.LinearLayout;
+import androidx.core.content.FileProvider;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AxionPluginManager;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
@@ -28,6 +33,8 @@ public class AxionPluginMarketActivity extends UniversalFragment {
     private static final int ID_CREATE_CUSTOM = 10;
     private static final int ID_CATEGORY_PICKER = 11;
     private static final int ID_REFRESH_CATALOG = 12;
+    private static final int ID_IMPORT_FILE = 13;
+    private static final int REQ_PICK_AXN_FILE = 7401;
     private static final int ID_PLUGIN_BASE = 1000;
 
     private String currentCategory = AxionPluginManager.CAT_ALL;
@@ -131,21 +138,23 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         visiblePlugins.addAll(AxionPluginManager.getPlugins(currentCategory, searchQuery));
 
         items.add(UItem.asButton(ID_CATEGORY_PICKER, R.drawable.settings_folders, "Категория", currentCategory + " (" + visiblePlugins.size() + ")"));
-        items.add(UItem.asButton(ID_CREATE_CUSTOM, R.drawable.msg_add, "Создать или импортировать плагин", "Конструктор"));
+        items.add(UItem.asButton(ID_IMPORT_FILE, R.drawable.msg_openin, "Установить из файла (.axn / .json / .py)", "Выбрать файл"));
+        items.add(UItem.asButton(ID_CREATE_CUSTOM, R.drawable.msg_add, "Создать или вставить код", "Конструктор"));
         items.add(UItem.asButton(ID_REFRESH_CATALOG, R.drawable.msg_info, "Обновить каталог сообщества"));
-        items.add(UItem.asShadow("Здесь отображаются плагины сообщества и ваши собственные макросы. Все базовые функции клиента находятся в Настройках Axion."));
+        items.add(UItem.asShadow("Устанавливайте плагины .axn прямо из чатов или проводника, а также экспортируйте свои макросы в .axn для публикации."));
 
         items.add(UItem.asHeader(currentCategory.equals(AxionPluginManager.CAT_ALL) ? "Опубликованные плагины" : currentCategory));
 
         if (visiblePlugins.isEmpty()) {
-            items.add(UItem.asShadow("Список пуст. Нажмите «Обновить каталог» или создайте свой плагин."));
+            items.add(UItem.asShadow("Список пуст. Нажмите «Обновить каталог» или импортируйте .axn файл."));
             return;
         }
 
         for (int i = 0; i < visiblePlugins.size(); i++) {
             AxionPluginManager.PluginInfo p = visiblePlugins.get(i);
-            String status = !p.installed ? "Добавить" : (p.enabled ? "Вкл" : "Выкл");
-            items.add(UItem.asButton(ID_PLUGIN_BASE + i, p.name, status));
+            String status = !p.installed ? "⬇️ Установить" : (p.enabled ? "✅ Вкл" : "⏸ Выкл");
+            String iconPrefix = (p.icon != null && !p.icon.isEmpty()) ? (p.icon + " ") : "🧩 ";
+            items.add(UItem.asButton(ID_PLUGIN_BASE + i, iconPrefix + p.name, status));
             items.add(UItem.asShadow(p.description + "\nАвтор: " + p.author + " • v" + p.version));
         }
     }
@@ -154,6 +163,8 @@ public class AxionPluginMarketActivity extends UniversalFragment {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == ID_CATEGORY_PICKER) {
             showCategoryDialog();
+        } else if (item.id == ID_IMPORT_FILE) {
+            openAxnFilePicker();
         } else if (item.id == ID_CREATE_CUSTOM) {
             showCreateOrImportDialog();
         } else if (item.id == ID_REFRESH_CATALOG) {
@@ -202,25 +213,84 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         builder.setMessage(sb.toString());
 
         if (!p.installed) {
-            builder.setPositiveButton("Добавить и включить", (d, w) -> {
+            builder.setPositiveButton("Установить и включить", (d, w) -> {
                 AxionPluginManager.installAndEnable(p.id);
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Плагин «" + p.name + "» добавлен").show();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Плагин «" + p.name + "» установлен").show();
                 if (listView != null && listView.adapter != null) listView.adapter.update(true);
             });
+            builder.setNeutralButton("Экспорт .axn", (d, w) -> exportAndSharePlugin(p));
         } else {
             builder.setPositiveButton(p.enabled ? "Выключить" : "Включить", (d, w) -> {
                 AxionPluginManager.setEnabled(p.id, !p.enabled);
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.info, p.enabled ? ("Плагин «" + p.name + "» включён") : ("Плагин «" + p.name + "» выключен")).show();
                 if (listView != null && listView.adapter != null) listView.adapter.update(true);
             });
-            builder.setNeutralButton("Удалить", (d, w) -> {
+            builder.setNeutralButton("Экспорт .axn", (d, w) -> exportAndSharePlugin(p));
+            builder.setNegativeButton("Удалить", (d, w) -> {
                 AxionPluginManager.uninstall(p.id);
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, "Плагин «" + p.name + "» удалён").show();
                 if (listView != null && listView.adapter != null) listView.adapter.update(true);
             });
+            showDialog(builder.create());
+            return;
         }
         builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
         showDialog(builder.create());
+    }
+
+    private void openAxnFilePicker() {
+        Activity act = getParentActivity();
+        if (act == null) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, REQ_PICK_AXN_FILE);
+        } catch (Throwable e) {
+            BulletinFactory.of(this).createErrorBulletin("Не удалось открыть проводник").show();
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_PICK_AXN_FILE && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            Context ctx = getParentActivity();
+            if (ctx == null) return;
+            try (java.io.InputStream is = ctx.getContentResolver().openInputStream(uri)) {
+                String path = uri.getLastPathSegment();
+                AxionPluginManager.PluginInfo p = AxionPluginManager.importFromInputStream(is, path != null ? path : "plugin.axn");
+                if (p != null) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Установлен плагин «" + p.name + "»").show();
+                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin("Не удалось прочитать плагин (.axn / .json / .py)").show();
+                }
+            } catch (Throwable e) {
+                BulletinFactory.of(this).createErrorBulletin("Ошибка чтения файла").show();
+            }
+        }
+    }
+
+    private void exportAndSharePlugin(AxionPluginManager.PluginInfo p) {
+        Activity act = getParentActivity();
+        if (act == null) return;
+        java.io.File file = AxionPluginManager.exportPluginToAxnFile(act, p);
+        if (file == null || !file.exists()) {
+            BulletinFactory.of(this).createErrorBulletin("Ошибка экспорта .axn").show();
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(act, ApplicationLoader.getApplicationId() + ".provider", file);
+            Intent share = new Intent(Intent.ACTION_SEND);
+            share.setType("application/octet-stream");
+            share.putExtra(Intent.EXTRA_STREAM, uri);
+            share.putExtra(Intent.EXTRA_SUBJECT, p.name + ".axn");
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            act.startActivity(Intent.createChooser(share, "Экспорт плагина .axn"));
+        } catch (Throwable e) {
+            BulletinFactory.of(this).createErrorBulletin("Не удалось поделиться файлом").show();
+        }
     }
 
     private void showCreateOrImportDialog() {

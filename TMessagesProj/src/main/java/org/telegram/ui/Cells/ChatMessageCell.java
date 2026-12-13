@@ -19158,26 +19158,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return bottom;
     }
 
-    private Paint axionAvatarGlowPaint;
-
     private void drawAxionAvatarGlow(Canvas canvas, ImageReceiver img) {
-        int glowColor = org.telegram.messenger.AxionConfig.getAvatarGlowColor();
-        if (glowColor == 0 || img == null || canvas == null) return;
-        if (axionAvatarGlowPaint == null) {
-            axionAvatarGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            axionAvatarGlowPaint.setStyle(Paint.Style.STROKE);
-        }
-        float x = img.getImageX();
-        float y = img.getImageY();
-        float w = img.getImageWidth();
-        float h = img.getImageHeight();
-        if (w <= 0 || h <= 0) return;
-        float rad = Math.min(w / 2f, dp(org.telegram.messenger.AxionConfig.avatarRadiusDp));
-        axionAvatarGlowPaint.setColor(glowColor);
-        axionAvatarGlowPaint.setAlpha((int) (200 * img.getAlpha()));
-        axionAvatarGlowPaint.setStrokeWidth(dp(1.8f));
-        AndroidUtilities.rectTmp.set(x, y, x + w, y + h);
-        canvas.drawRoundRect(AndroidUtilities.rectTmp, rad, rad, axionAvatarGlowPaint);
+        org.telegram.ui.Components.AxionAvatarFrameHelper.drawFrame(canvas, img);
     }
 
     public void drawBackground(Canvas canvas, int left, int top, int right, int bottom, boolean pinnedTop, boolean pinnedBottom, boolean selected, int keyboardHeight) {

@@ -4815,6 +4815,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 storyParams.forceState = s;
             }
+            org.telegram.ui.Components.AxionAvatarFrameHelper.drawFrame(canvas, avatarImage);
 
             if (!insideCommunityList && (chat != null && chat.linked_community_id != 0 || user != null && user.linked_community_id != 0) && !drawCommunityAvatar && isDialogCell && !isDialogFolder()) {
                 final float ccx = storyParams.originalAvatarRect.centerX() + dp(20.33f);

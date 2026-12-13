@@ -2512,14 +2512,19 @@ public class AndroidUtilities {
             if (bold && italic) style = Typeface.BOLD_ITALIC;
             else if (bold) style = Typeface.BOLD;
             else if (italic) style = Typeface.ITALIC;
-            switch (AxionConfig.customFontStyle) {
-                case 1: return Typeface.create(Typeface.SANS_SERIF, style);
-                case 2: return Typeface.create("casual", style);
-                case 3: return Typeface.create("sans-serif-light", style);
-                case 4: return Typeface.create("sans-serif-condensed", style);
-                case 5: return Typeface.create(Typeface.SERIF, style);
-                case 6: return Typeface.create(Typeface.MONOSPACE, style);
-            }
+            try {
+                switch (AxionConfig.customFontStyle) {
+                    case 1: return Typeface.create(Typeface.SANS_SERIF, style);
+                    case 2: return Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), bold || style == Typeface.BOLD ? "fonts/mw_bold.ttf" : "fonts/mw_bolditalic.ttf");
+                    case 3: return Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/gram.ttf");
+                    case 4: return Typeface.create("sans-serif-light", style);
+                    case 5: return Typeface.create("sans-serif-condensed", style);
+                    case 6: return Typeface.create(Typeface.MONOSPACE, style);
+                    case 7: return Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/rextrabold.ttf");
+                    case 8: return Typeface.create("casual", style);
+                    case 9: return Typeface.create("sans-serif-thin", style);
+                }
+            } catch (Throwable ignored) {}
         }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
