@@ -105,8 +105,7 @@ public class AxionSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
         items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
         items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
-        items.add(UItem.asButton(ID_MARK_ALL_READ, R.drawable.msg_markunread, "Прочитать все чаты", "В 1 тап"));
-        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.2.0"));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.3.0"));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
@@ -324,9 +323,6 @@ public class AxionSettingsActivity extends UniversalFragment {
             return;
         } else if (item.id == ID_VOICE_CHANGER) {
             showVoiceChangerPicker();
-            return;
-        } else if (item.id == ID_MARK_ALL_READ) {
-            markAllDialogsRead();
             return;
         } else if (item.id == ID_SILENT_SEND) {
             AxionConfig.setSilentSendDefault(!AxionConfig.silentSendDefault);

@@ -51,6 +51,8 @@ public class AxionVisualsActivity extends UniversalFragment {
     private static final int ID_COMPACT_AVATARS = 22;
     private static final int ID_DOUBLE_TAP = 23;
     private static final int ID_CHAR_COUNTER = 24;
+    private static final int ID_BADGE_STYLE = 25;
+    private static final int ID_PARTICLE_DENSITY = 26;
 
     private LinearLayout previewContainer;
     private TextView headerPreviewTv;
@@ -226,6 +228,8 @@ public class AxionVisualsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_SMOOTH_TYPING, "Плавный курсор и набор текста").setChecked(AxionConfig.smoothTyping));
         items.add(UItem.asCheck(ID_SHOW_SECONDS, "Секунды во времени сообщений (HH:mm:ss)").setChecked(AxionConfig.showSecondsInTime));
         items.add(UItem.asButton(ID_CHAT_SNOW, R.drawable.msg_theme, "Эффект частиц и шапка ввода", AxionConfig.getParticleEffectName()));
+        items.add(UItem.asButton(ID_PARTICLE_DENSITY, R.drawable.settings_power, "Интенсивность частиц", AxionConfig.getParticleDensityName()));
+        items.add(UItem.asButton(ID_BADGE_STYLE, R.drawable.msg_palette, "Значок Axion рядом с ником", AxionConfig.getAxionBadgeName()));
         items.add(UItem.asCheck(ID_PARALLAX_3D, "3D-параллакс в чатах (гироскоп)").setChecked(AxionConfig.parallax3d));
         items.add(UItem.asCheck(ID_IOS_BLUR_MENU, "Выделение сообщений как на iPhone (размытый фон)").setChecked(AxionConfig.iosBlurMenu));
 
@@ -306,6 +310,12 @@ public class AxionVisualsActivity extends UniversalFragment {
         } else if (item.id == ID_DOUBLE_TAP) {
             showDoubleTapPicker();
             return;
+        } else if (item.id == ID_BADGE_STYLE) {
+            showBadgeStylePicker();
+            return;
+        } else if (item.id == ID_PARTICLE_DENSITY) {
+            showParticleDensityPicker();
+            return;
         } else if (item.id == ID_FONT_STYLE) {
             showFontPicker();
             return;
@@ -353,7 +363,7 @@ public class AxionVisualsActivity extends UniversalFragment {
     private void showParticlesPicker() {
         Context context = getParentActivity();
         if (context == null) return;
-        final String[] labels = new String[] { "Выкл", "❄️ Снег", "✨ Неоновые искры", "🌧️ Дождь", "🌸 Сакура" };
+        final String[] labels = new String[] { "Выкл", "❄️ Снег", "✨ Неоновые искры", "🌧️ Дождь", "🌸 Сакура", "🌠 Падающие звёзды", "💫 Светлячки" };
         new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Эффект частиц в чатах")
                 .setItems(labels, (d, which) -> {
@@ -362,6 +372,73 @@ public class AxionVisualsActivity extends UniversalFragment {
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Эффект: " + AxionConfig.getParticleEffectName()).show();
                 })
                 .show();
+    }
+
+    private void showParticleDensityPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] { "Лёгкая (32 частицы)", "Средняя (64 частицы)", "Густая (96 частиц)" };
+        new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Интенсивность частиц")
+                .setItems(labels, (d, which) -> {
+                    AxionConfig.setParticleDensity(which);
+                    broadcastLiveVisualUpdate();
+                })
+                .show();
+    }
+
+    private void showBadgeStylePicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        final String[] labels = new String[] {
+                "Скрыт",
+                "Классик Циан (стиль аватарки)",
+                "Неон Фиолет",
+                "Золотой VIP",
+                "Изумруд",
+                "Сакура",
+                "Ледяной",
+                "Рубин"
+        };
+        android.widget.ScrollView sv = new android.widget.ScrollView(context);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+        sv.addView(list);
+        final AlertDialog[] holder = new AlertDialog[1];
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10));
+            if (idx > 0) {
+                android.widget.ImageView iv = new android.widget.ImageView(context);
+                iv.setImageDrawable(new org.telegram.ui.Components.AxionBadgeDrawable(idx, AndroidUtilities.dp(24)));
+                row.addView(iv, LayoutHelper.createLinear(24, 24, 0, 0, 14, 0));
+            } else {
+                View empty = new View(context);
+                row.addView(empty, LayoutHelper.createLinear(24, 24, 0, 0, 14, 0));
+            }
+            TextView tv = new TextView(context);
+            tv.setText(labels[i] + (AxionConfig.axionBadgeStyle == idx ? "  ✓" : ""));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            tv.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+            row.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            row.setOnClickListener(v -> {
+                AxionConfig.setAxionBadgeStyle(idx);
+                broadcastLiveVisualUpdate();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Значок: " + AxionConfig.getAxionBadgeName()).show();
+                if (holder[0] != null) holder[0].dismiss();
+            });
+            list.addView(row);
+        }
+        holder[0] = new AlertDialog.Builder(context, getResourceProvider())
+                .setTitle("Значок Axion рядом с ником")
+                .setView(sv)
+                .setNegativeButton("Закрыть", null)
+                .create();
+        holder[0].show();
     }
 
     private void showAvatarGlowPicker() {
@@ -430,6 +507,12 @@ public class AxionVisualsActivity extends UniversalFragment {
                 {"Axion Emerald", "Axion Emerald (Изумруд)", "0xFF10B981"},
                 {"Axion Amethyst", "Axion Amethyst (Аметист)", "0xFFA855F7"},
                 {"Axion Sunset", "Axion Sunset (Золотой закат)", "0xFFF59E0B"},
+                {"Axion Frost", "Axion Frost (Ледяная)", "0xFF7DD3FC"},
+                {"Axion Crimson", "Axion Crimson (Рубин)", "0xFFFF3B5C"},
+                {"Axion Ocean", "Axion Ocean (Океан)", "0xFF06B6D4"},
+                {"Axion Lavender", "Axion Lavender (Лаванда)", "0xFFC084FC"},
+                {"Axion Neon Mint", "Axion Neon Mint (Кибер-мята)", "0xFF2DD4BF"},
+                {"Axion Rose Gold", "Axion Rose Gold (Розовое золото)", "0xFFFB7185"},
                 {"Dark Blue", "Dark Blue (Тёмно-синяя)", "0xFF3E88F7"},
                 {"Night", "Night (Тёмная)", "0xFF5288C1"},
                 {"Arctic Blue", "Arctic (Светлая)", "0xFF3A86FF"},

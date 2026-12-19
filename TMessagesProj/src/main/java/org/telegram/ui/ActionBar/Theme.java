@@ -4138,7 +4138,13 @@ public class Theme {
                 {"Axion Sakura", "axion_sakura.attheme", "0xff160e16", "0xff251726", "0xff4a203a", "0xFFFF7597"},
                 {"Axion Emerald", "axion_emerald.attheme", "0xff091412", "0xff11221f", "0xff0f3d31", "0xFF10B981"},
                 {"Axion Amethyst", "axion_amethyst.attheme", "0xff110d1b", "0xff1d162e", "0xff3b1e66", "0xFFA855F7"},
-                {"Axion Sunset", "axion_sunset.attheme", "0xff16110d", "0xff261e17", "0xff4d3111", "0xFFF59E0B"}
+                {"Axion Sunset", "axion_sunset.attheme", "0xff16110d", "0xff261e17", "0xff4d3111", "0xFFF59E0B"},
+                {"Axion Frost", "axion_frost.attheme", "0xff0e1726", "0xff142236", "0xff1a3a5c", "0xFF7DD3FC"},
+                {"Axion Crimson", "axion_crimson.attheme", "0xff190c11", "0xff29141c", "0xff571728", "0xFFFF3B5C"},
+                {"Axion Ocean", "axion_ocean.attheme", "0xff07161c", "0xff0e252e", "0xff0e4554", "0xFF06B6D4"},
+                {"Axion Lavender", "axion_lavender.attheme", "0xff131020", "0xff211b36", "0xff42296b", "0xFFC084FC"},
+                {"Axion Neon Mint", "axion_mint.attheme", "0xff0a1615", "0xff122725", "0xff114741", "0xFF2DD4BF"},
+                {"Axion Rose Gold", "axion_rosegold.attheme", "0xff191112", "0xff291c1e", "0xff572b33", "0xFFFB7185"}
         };
         for (int i = 0; i < axionExtraThemes.length; i++) {
             String[] t = axionExtraThemes[i];

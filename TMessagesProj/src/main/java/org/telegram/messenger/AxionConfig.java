@@ -68,6 +68,9 @@ public class AxionConfig {
     public static int doubleTapAction = 0;
     public static boolean showCharCounter = false;
     public static boolean silentSendDefault = false;
+    public static boolean axionBadgeEnabled = true;
+    public static int axionBadgeStyle = 1;
+    public static int particleDensity = 1;
 
     public static int statSent = 0;
     public static int statDeletedCaught = 0;
@@ -143,6 +146,9 @@ public class AxionConfig {
                 doubleTapAction = preferences.getInt("doubleTapAction", 0);
                 showCharCounter = preferences.getBoolean("showCharCounter", false);
                 silentSendDefault = preferences.getBoolean("silentSendDefault", false);
+                axionBadgeEnabled = preferences.getBoolean("axionBadgeEnabled", true);
+                axionBadgeStyle = preferences.getInt("axionBadgeStyle", 1);
+                particleDensity = preferences.getInt("particleDensity", 1);
                 SharedPreferences stats = ApplicationLoader.applicationContext.getSharedPreferences("axion_stats", Context.MODE_PRIVATE);
                 statSent = stats.getInt("sent", 0);
                 statDeletedCaught = stats.getInt("deleted", 0);
@@ -254,7 +260,7 @@ public class AxionConfig {
         setParticleEffect(value ? 1 : 0);
     }
     public static void setParticleEffect(int type) {
-        particleEffect = Math.max(0, Math.min(4, type));
+        particleEffect = Math.max(0, Math.min(6, type));
         chatSnow = (particleEffect == 1);
         try {
             if (ApplicationLoader.applicationContext != null) {
@@ -269,6 +275,8 @@ public class AxionConfig {
             case 2: return "Неоновые искры";
             case 3: return "Дождь";
             case 4: return "Сакура";
+            case 5: return "Падающие звёзды";
+            case 6: return "Светлячки";
             default: return "Выкл";
         }
     }
@@ -307,6 +315,45 @@ public class AxionConfig {
     public static void setCompactAvatars(boolean value) { compactAvatars = value; save("compactAvatars", value); }
     public static void setShowCharCounter(boolean value) { showCharCounter = value; save("showCharCounter", value); }
     public static void setSilentSendDefault(boolean value) { silentSendDefault = value; save("silentSendDefault", value); }
+    public static void setAxionBadgeEnabled(boolean value) { axionBadgeEnabled = value; save("axionBadgeEnabled", value); }
+    public static void setAxionBadgeStyle(int style) {
+        axionBadgeStyle = Math.max(0, Math.min(7, style));
+        axionBadgeEnabled = (axionBadgeStyle > 0);
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("axionBadgeStyle", axionBadgeStyle).putBoolean("axionBadgeEnabled", axionBadgeEnabled).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getAxionBadgeName() {
+        switch (axionBadgeStyle) {
+            case 1: return "Классик Циан";
+            case 2: return "Неон Фиолет";
+            case 3: return "Золотой VIP";
+            case 4: return "Изумруд";
+            case 5: return "Сакура";
+            case 6: return "Ледяной";
+            case 7: return "Рубин";
+            default: return "Скрыт";
+        }
+    }
+    public static void setParticleDensity(int d) {
+        particleDensity = Math.max(0, Math.min(2, d));
+        try {
+            if (ApplicationLoader.applicationContext != null) {
+                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                        .edit().putInt("particleDensity", particleDensity).apply();
+            }
+        } catch (Exception ignored) {}
+    }
+    public static String getParticleDensityName() {
+        switch (particleDensity) {
+            case 0: return "Лёгкая";
+            case 2: return "Густая";
+            default: return "Средняя";
+        }
+    }
     public static void setDoubleTapAction(int action) {
         doubleTapAction = Math.max(0, Math.min(3, action));
         try {
