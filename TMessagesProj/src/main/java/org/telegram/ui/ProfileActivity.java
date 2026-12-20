@@ -13762,15 +13762,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                     ((SpannableStringBuilder) text).setSpan(makeUsernameLinkSpan(usernameObj), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 }
                             } else {
-                                if (org.telegram.messenger.AxionConfig.axionBadgeEnabled && org.telegram.messenger.AxionConfig.axionBadgeStyle > 0 && user != null && (user.self || org.telegram.messenger.AxionConfig.getUserPrefix(user) != null)) {
-                                    ssb.append("  ");
-                                    int bStart = ssb.length();
-                                    ssb.append("A");
-                                    org.telegram.ui.Components.AxionBadgeDrawable bd = new org.telegram.ui.Components.AxionBadgeDrawable(
-                                            org.telegram.messenger.AxionConfig.axionBadgeStyle, AndroidUtilities.dp(16));
-                                    ssb.setSpan(new android.text.style.ImageSpan(bd, android.text.style.ImageSpan.ALIGN_CENTER),
-                                            bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                                }
                                 if (org.telegram.messenger.AxionConfig.showPeerId && user != null && user.id != 0) {
                                     text = "[ID: " + user.id + "]";
                                 } else {
