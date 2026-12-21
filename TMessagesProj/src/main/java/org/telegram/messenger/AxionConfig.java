@@ -84,12 +84,19 @@ public class AxionConfig {
     public static int customApiId = 0;
     public static String customApiHash = "";
 
-    private static HashMap<String, String> remotePrefixes = new HashMap<>();
-    private static boolean configLoaded = false;
+    private static volatile HashMap<String, String> remotePrefixes = new HashMap<>();
+    public static final String VERSION = "3.0.0";
+    public static volatile boolean pluginsPaused;
+    public static void setPluginsPaused(boolean paused) {
+        pluginsPaused = paused;
+        save("pluginsPaused", paused);
+    }
+
+    private static volatile boolean configLoaded = false;
     private static boolean cacheLoaded = false;
     private static boolean prefixesLoaded = false;
 
-    public static void loadConfig() {
+    public static synchronized void loadConfig() {
         if (configLoaded) return;
         try {
             if (ApplicationLoader.applicationContext != null) {
@@ -144,6 +151,8 @@ public class AxionConfig {
                 voiceChangerMode = preferences.getInt("voiceChangerMode", 0);
                 compactAvatars = preferences.getBoolean("compactAvatars", true);
                 doubleTapAction = preferences.getInt("doubleTapAction", 0);
+                if (doubleTapAction < 0 || doubleTapAction > 4) doubleTapAction = 0;
+                pluginsPaused = preferences.getBoolean("pluginsPaused", false);
                 showCharCounter = preferences.getBoolean("showCharCounter", false);
                 silentSendDefault = preferences.getBoolean("silentSendDefault", false);
                 axionBadgeEnabled = preferences.getBoolean("axionBadgeEnabled", true);
@@ -355,7 +364,7 @@ public class AxionConfig {
         }
     }
     public static void setDoubleTapAction(int action) {
-        doubleTapAction = Math.max(0, Math.min(3, action));
+        doubleTapAction = Math.max(0, Math.min(4, action));
         try {
             if (ApplicationLoader.applicationContext != null) {
                 ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
@@ -368,6 +377,7 @@ public class AxionConfig {
             case 1: return "Ответить";
             case 2: return "Копировать текст";
             case 3: return "Перевести (Axion)";
+            case 4: return "В заметки";
             default: return "Реакция (Стандарт)";
         }
     }
@@ -754,18 +764,12 @@ public class AxionConfig {
     public static void setCustomUsernameEnabled(boolean value) { customUsernameEnabled = value; save("customUsernameEnabled", value); }
     public static void setCustomUsername(String value) { customUsername = value; save("customUsername", value); }
     public static void setExtraUsernames(String value) { extraUsernames = value; save("extraUsernames", value); }
-    public static void setCustomApiId(int value) {
-        customApiId = value;
-        try {
-            if (ApplicationLoader.applicationContext != null) {
-                ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
-                        .edit().putInt("customApiId", value).apply();
-            }
-        } catch (Exception ignored) {}
-    }
-    public static void setCustomApiHash(String value) {
-        customApiHash = value != null ? value.trim() : "";
-        save("customApiHash", customApiHash);
+    // Apply the pair at next startup, before creating any account connections.
+    public static void saveApiSettings(int id, String hash) {
+        ApplicationLoader.applicationContext.getSharedPreferences("axionconfig", Context.MODE_PRIVATE)
+                .edit().putInt("customApiId", id).putString("customApiHash", hash).apply();
+        customApiId = id;
+        customApiHash = hash;
     }
 
     public static void applyVisualUsernames(TLRPC.User user, long clientUserId) {

@@ -12465,7 +12465,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 message = processedMsg;
             }
             if (caption != null) {
-                String processedCap = AxionPluginManager.processOutgoingMessage(caption);
+                String processedCap = AxionPluginManager.processOutgoingMessage(caption, 1024);
                 if (entities != null && !processedCap.equals(caption)) {
                     entities.clear();
                 }

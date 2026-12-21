@@ -687,7 +687,7 @@ public class AxionVisualsActivity extends UniversalFragment {
     private void showDoubleTapPicker() {
         Context context = getParentActivity();
         if (context == null) return;
-        final String[] labels = new String[] { "Реакция (Стандарт)", "Ответить на сообщение", "Копировать текст", "Перевести (Axion)" };
+        final String[] labels = new String[] { "Реакция (Стандарт)", "Ответить на сообщение", "Копировать текст", "Перевести (Axion)", "Сохранить в заметки" };
         new AlertDialog.Builder(context, getResourceProvider())
                 .setTitle("Двойной тап по сообщению")
                 .setItems(labels, (d, which) -> {

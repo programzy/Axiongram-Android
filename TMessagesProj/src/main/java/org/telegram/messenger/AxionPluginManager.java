@@ -52,12 +52,19 @@ public class AxionPluginManager {
 
     private static final LinkedHashMap<String, PluginInfo> plugins = new LinkedHashMap<>();
     private static boolean loaded = false;
-    private static boolean remoteFetched = false;
+    private static volatile boolean remoteFetched = false;
+    private static final int MAX_BATCH = 64;
+    private static final int MAX_RULES = 256;
+
+    private static boolean validRule(String pattern, String replacement) {
+        return pattern != null && !pattern.trim().isEmpty() && pattern.length() <= 512
+                && replacement != null && replacement.length() <= 4096;
+    }
 
     public static synchronized void loadPlugins() {
-        if (loaded) return;
-        loaded = true;
+        if (loaded || ApplicationLoader.applicationContext == null) return;
         loadStateFromPrefs();
+        loaded = true;
     }
 
     private static void loadStateFromPrefs() {
@@ -174,13 +181,15 @@ public class AxionPluginManager {
         saveStateToPrefs();
     }
 
-    public static synchronized PluginInfo addCustomPlugin(String name, String pattern, String replacement, String description) {
+    public static synchronized PluginInfo addCustomPlugin(String name, String pattern, String replacement, String description, String icon) {
         loadPlugins();
-        String id = "user_" + System.currentTimeMillis();
+        if (name == null || name.trim().isEmpty() || name.length() > 100 || (description != null && description.length() > 8192)
+                || plugins.size() >= MAX_RULES || !validRule(pattern, replacement)) return null;
+        String id = "user_" + java.util.UUID.randomUUID();
         String desc = (description != null && !description.trim().isEmpty())
                 ? description.trim()
                 : ("Автозамена «" + pattern + "» → «" + replacement + "»");
-        PluginInfo p = new PluginInfo(id, name, "Вы", "1.0.0", CAT_MINE, desc, "🧩", true, true, true);
+        PluginInfo p = new PluginInfo(id, name, "Вы", "1.0.0", CAT_MINE, desc, icon, true, true, true);
         p.rulePattern = pattern;
         p.ruleReplacement = replacement;
         plugins.put(id, p);
@@ -194,7 +203,41 @@ public class AxionPluginManager {
 
     public static synchronized PluginInfo importFromAxnString(String rawContent, String fileName) {
         loadPlugins();
-        if (rawContent == null || rawContent.trim().isEmpty()) return null;
+        if (rawContent == null || rawContent.length() > 512 * 1024 || rawContent.trim().isEmpty()) return null;
+        try {
+            String input = rawContent.trim();
+            ArrayList<PluginInfo> pending = new ArrayList<>();
+            java.util.HashSet<String> ids = new java.util.HashSet<>();
+            if (input.startsWith("[")) {
+                JSONArray batch = new JSONArray(input);
+                if (batch.length() == 0 || batch.length() > MAX_BATCH) return null;
+                for (int i = 0; i < batch.length(); i++) {
+                    pending.add(parsePlugin(batch.getJSONObject(i).toString(), fileName));
+                }
+            } else {
+                pending.add(parsePlugin(input, fileName));
+            }
+            if (plugins.size() + pending.size() > MAX_RULES) return null;
+            for (PluginInfo p : pending) {
+                if (p == null || p.id.trim().isEmpty() || p.id.length() > 128 || p.name.trim().isEmpty()
+                        || p.name.length() > 100 || p.description.length() > 8192
+                        || !validRule(p.rulePattern, p.ruleReplacement) || !ids.add(p.id)
+                        || plugins.containsKey(p.id)) return null;
+            }
+            // Validate the entire batch before modifying state. Imported rules require explicit activation.
+            for (PluginInfo p : pending) {
+                p.enabled = false;
+                plugins.put(p.id, p);
+            }
+            saveStateToPrefs();
+            return pending.get(pending.size() - 1);
+        } catch (Exception | StackOverflowError e) {
+            AxionLogger.w("PLUGINS", "Invalid import: " + e.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    private static PluginInfo parsePlugin(String rawContent, String fileName) {
         String trimmed = rawContent.trim();
         try {
             if (trimmed.startsWith("{")) {
@@ -215,24 +258,12 @@ public class AxionPluginManager {
                 String author = obj.optString("author", "Community");
                 String version = obj.optString("version", "1.0.0");
                 String desc = obj.optString("description", pattern.isEmpty() ? "Плагин (.axn)" : ("Плагин: " + pattern + " → " + replacement));
-                String id = obj.optString("id", "axn_" + System.currentTimeMillis());
+                String id = obj.optString("id", "axn_" + java.util.UUID.randomUUID());
                 PluginInfo p = new PluginInfo(id, name, author, version, CAT_MINE, desc, obj.optString("icon", "🧩"), true, true, true);
                 p.rulePattern = pattern;
                 p.ruleReplacement = replacement;
                 p.rawCode = trimmed;
-                plugins.put(id, p);
-                saveStateToPrefs();
                 return p;
-            } else if (trimmed.startsWith("[")) {
-                JSONArray arr = new JSONArray(trimmed);
-                PluginInfo last = null;
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject obj = arr.optJSONObject(i);
-                    if (obj != null) {
-                        last = importFromAxnString(obj.toString(), fileName);
-                    }
-                }
-                return last;
             } else {
                 // Python-style .axn / .py metadata & simple rule parser (__name__, __author__, __version__, __description__, pattern/replacement)
                 String name = extractPyVar(trimmed, "__name__", fileName != null ? fileName.replace(".axn", "").replace(".py", "") : "Python Plugin");
@@ -246,12 +277,10 @@ public class AxionPluginManager {
                 p.rulePattern = pattern;
                 p.ruleReplacement = replacement;
                 p.rawCode = trimmed;
-                plugins.put(id, p);
-                saveStateToPrefs();
                 return p;
             }
-        } catch (Throwable e) {
-            AxionLogger.e("PLUGINS", "importFromAxnString failed", e);
+        } catch (Exception e) {
+            AxionLogger.w("PLUGINS", "Invalid plugin format");
             return null;
         }
     }
@@ -287,7 +316,9 @@ public class AxionPluginManager {
                 if (n <= 0 || n > 512 * 1024 - baos.size()) return null;
                 baos.write(buf, 0, n);
             }
-            return importFromAxnString(baos.toString("UTF-8"), fileName);
+            String text = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                    .decode(java.nio.ByteBuffer.wrap(baos.toByteArray())).toString();
+            return importFromAxnString(text, fileName);
         } catch (Throwable e) {
             return null;
         }
@@ -328,25 +359,34 @@ public class AxionPluginManager {
         if (remoteFetched && !forceRefresh) return;
         remoteFetched = true;
         Utilities.globalQueue.postRunnable(() -> {
+            HttpURLConnection conn = null;
             try {
                 URL url = new URL("https://raw.githubusercontent.com/programzy/Axiongram-Android/master/plugins.json");
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn = (HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
                 int code = conn.getResponseCode();
                 if (code == 200) {
                     BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
                     StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    br.close();
+                    try (BufferedReader reader = br) {
+                        char[] buf = new char[4096];
+                        int n;
+                        while ((n = reader.read(buf)) != -1) {
+                            if (sb.length() + n > 512 * 1024) throw new java.io.IOException("Catalog too large");
+                            sb.append(buf, 0, n);
+                        }
+                    }
                     JSONArray arr = new JSONArray(sb.toString());
                     synchronized (AxionPluginManager.class) {
                         for (int i = 0; i < arr.length(); i++) {
                             JSONObject o = arr.getJSONObject(i);
                             String id = o.getString("id");
                             PluginInfo existing = plugins.get(id);
+                            if (existing != null && (existing.isMine || existing.installed)) continue;
+                            if (!validRule(o.optString("pattern", ""), o.optString("replacement", ""))) continue;
                             if (existing == null) {
+                                if (plugins.size() >= MAX_RULES) break;
                                 PluginInfo p = new PluginInfo(
                                         id,
                                         o.getString("name"),
@@ -378,7 +418,10 @@ public class AxionPluginManager {
                     AxionLogger.w("PLUGINS", "Catalog HTTP " + code);
                 }
             } catch (Throwable e) {
-                AxionLogger.e("PLUGINS", "Failed to fetch plugins.json", e);
+                remoteFetched = false;
+                AxionLogger.w("PLUGINS", "Catalog unavailable: " + e.getClass().getSimpleName());
+            } finally {
+                if (conn != null) conn.disconnect();
             }
         });
     }
@@ -387,6 +430,10 @@ public class AxionPluginManager {
      * Processes outgoing text using AxionConfig base features AND active community/user plugins.
      */
     public static String processOutgoingMessage(String text) {
+        return processOutgoingMessage(text, 4096);
+    }
+
+    public static String processOutgoingMessage(String text, int limit) {
         if (text == null || text.isEmpty()) return text;
         AxionConfig.loadConfig();
         loadPlugins();
@@ -435,14 +482,33 @@ public class AxionPluginManager {
                     .replaceAll("[?&](\\s|$)", "$1");
         }
 
+        if (result.length() > limit && text.length() <= limit) return text;
+        if (AxionConfig.pluginsPaused) return result;
         synchronized (AxionPluginManager.class) {
             for (PluginInfo p : plugins.values()) {
                 if (p.installed && p.enabled && p.rulePattern != null && !p.rulePattern.isEmpty() && p.ruleReplacement != null) {
-                    result = result.replace(p.rulePattern, p.ruleReplacement);
+                    if (validRule(p.rulePattern, p.ruleReplacement)) {
+                        result = replaceWithinLimit(result, p.rulePattern, p.ruleReplacement, limit);
+                    }
                 }
             }
         }
 
         return result;
+    }
+
+    // Count non-overlapping matches before allocating a potentially large replacement.
+    private static String replaceWithinLimit(String text, String find, String value, int limit) {
+        int at = text.indexOf(find);
+        if (at < 0 || text.length() > limit) return text;
+        int length = text.length();
+        while (at >= 0) {
+            length += value.length() - find.length();
+            if (length > limit) return text;
+            at = text.indexOf(find, at + find.length());
+        }
+        if (length == 0) return text;
+        String changed = text.replace(find, value);
+        return changed.trim().isEmpty() ? text : changed;
     }
 }

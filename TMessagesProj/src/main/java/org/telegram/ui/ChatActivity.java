@@ -1972,9 +1972,22 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public boolean hasDoubleTap(View view, int position) {
-            if (isQuickRepliesOrWelcomeMessagesMode()) return false;
             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+            MessageObject messageObject;
+            if (view instanceof ChatMessageCell) {
+                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
+            } else if (view instanceof ChatActionCell) {
+                messageObject = ((ChatActionCell) view).getMessageObject();
+            } else {
+                return false;
+            }
+            if (messageObject == null || messageObject.messageOwner == null || actionBar == null
+                    || messageObject.isDateObject || messageObject.isSending() || messageObject.isEditing()
+                    || actionBar.isActionModeShowed() || isSecretChat() || isInScheduleMode()
+                    || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode() || messageObject.isSponsored()) return false;
+            int action = org.telegram.messenger.AxionConfig.doubleTapAction;
+            if (action > 0) return !messageObject.isSecret() && (action == 1 || canSaveSelectedMessage(messageObject));
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -1987,18 +2000,7 @@ public class ChatActivity extends BaseFragment implements
             if (!available) {
                 return false;
             }
-            MessageObject messageObject;
-            if (view instanceof ChatMessageCell) {
-                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
-            } else if (view instanceof ChatActionCell) {
-                messageObject = ((ChatActionCell) view).getMessageObject();
-            } else {
-                return false;
-            }
-            if (messageObject != null && org.telegram.messenger.AxionConfig.doubleTapAction > 0 && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !messageObject.isSponsored()) {
-                return true;
-            }
-            return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
+            return messageObject.canSetReaction();
         }
 
         @Override
@@ -2011,14 +2013,22 @@ public class ChatActivity extends BaseFragment implements
                 messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
             } else if (view instanceof ChatActionCell) {
                 messageObject = ((ChatActionCell) view).getMessageObject();
-                if (messageObject.isDateObject) {
+                if (messageObject == null || messageObject.isDateObject) {
                     return;
                 }
             } else {
                 return;
             }
-            if (messageObject != null && org.telegram.messenger.AxionConfig.doubleTapAction > 0 && !messageObject.isSponsored()) {
+            if (messageObject == null || messageObject.messageOwner == null || messageObject.isDateObject
+                    || messageObject.isSending() || messageObject.isEditing() || messageObject.isSponsored()
+                    || actionBar == null || actionBar.isActionModeShowed() || messageObject.isSecret()) return;
+            if (org.telegram.messenger.AxionConfig.doubleTapAction > 0) {
                 int act = org.telegram.messenger.AxionConfig.doubleTapAction;
+                if (act != 1 && !canSaveSelectedMessage(messageObject)) return;
+                if (act == 4) {
+                    saveAxionNote(messageObject);
+                    return;
+                }
                 if (act == 1) {
                     selectedObject = messageObject;
                     selectedObjectGroup = null;
@@ -2037,7 +2047,7 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 }
             }
-            if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
+            if (!messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
                 return;
             }
             if (!(currentChat == null || ChatObject.isChannelAndNotMegaGroup(currentChat) || ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_SEND_REACTIONS))) {
@@ -2046,6 +2056,7 @@ public class ChatActivity extends BaseFragment implements
 
             ReactionsEffectOverlay.removeCurrent(false);
             String reactionString = getMediaDataController().getDoubleTapReaction();
+            if (android.text.TextUtils.isEmpty(reactionString)) return;
             if (reactionString.startsWith("animated_")) {
                 boolean available = dialog_id >= 0;
                 if (!available && chatInfo != null) {
@@ -33037,7 +33048,9 @@ public class ChatActivity extends BaseFragment implements
                             if (org.telegram.messenger.AxionConfig.liveTranslate && ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null)) {
                                 subOpts.add(OPTION_TRANSLATE_AXION); subTitles.add("Перевести (Axion)"); subIcons.add(R.drawable.msg_translate);
                             }
-                            if ((selectedObject.messageText != null && selectedObject.messageText.length() > 0) || selectedObject.caption != null) {
+                            if (!isSecretChat() && !selectedObject.isSecret() && canSaveSelectedMessage(selectedObject)
+                                    && ((selectedObject.type == MessageObject.TYPE_TEXT && !android.text.TextUtils.isEmpty(selectedObject.messageText))
+                                        || !android.text.TextUtils.isEmpty(selectedObject.caption))) {
                                 subOpts.add(OPTION_SAVE_TO_NOTES); subTitles.add("В заметки Axion"); subIcons.add(R.drawable.msg_pin);
                             }
                             if (org.telegram.messenger.AxionConfig.showMessageDetails) {
@@ -34375,6 +34388,19 @@ public class ChatActivity extends BaseFragment implements
         showDialog(builder.create());
     }
 
+    private void saveAxionNote(MessageObject message) {
+        if (message == null || message.messageOwner == null || isSecretChat() || message.isSecret()
+                || !canSaveSelectedMessage(message) || getParentActivity() == null) return;
+        CharSequence text = !android.text.TextUtils.isEmpty(message.caption) ? message.caption :
+                (message.type == MessageObject.TYPE_TEXT ? message.messageText : null);
+        if (text == null || text.toString().trim().isEmpty()) {
+            BulletinFactory.of(this).createErrorBulletin("В сообщении нет текста").show();
+            return;
+        }
+        org.telegram.messenger.AxionConfig.addNote(text.toString());
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Сохранено в заметки").show();
+    }
+
     private void showAxionTranslateDialog(MessageObject msg) {
         if (getParentActivity() == null || msg == null) return;
         CharSequence srcSeq = msg.caption != null ? msg.caption : msg.messageText;
@@ -35258,10 +35284,10 @@ public class ChatActivity extends BaseFragment implements
                                 if (isPaused || getParentActivity() == null || fragmentView == null || !fragmentView.isAttachedToWindow()) return;
                                 if (pl != null) {
                                     org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(
-                                            R.raw.contact_check, "Установлен плагин «" + pl.name + "»").show();
+                                            R.raw.contact_check, "Импорт завершён. Включите правило в маркете").show();
                                 } else {
                                     org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createErrorBulletin(
-                                            "Проверьте формат плагина и размер файла (до 512 КБ)").show();
+                                            "Проверьте правило, повтор ID и размер файла (до 512 КБ)").show();
                                 }
                             });
                         });
@@ -35322,13 +35348,7 @@ public class ChatActivity extends BaseFragment implements
                 break;
             }
             case OPTION_SAVE_TO_NOTES: {
-                if (selectedObject != null) {
-                    CharSequence noteSeq = selectedObject.caption != null ? selectedObject.caption : selectedObject.messageText;
-                    if (noteSeq != null && noteSeq.length() > 0) {
-                        org.telegram.messenger.AxionConfig.addNote(noteSeq.toString());
-                        org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, "Сохранено в Заметки Axion").show();
-                    }
-                }
+                saveAxionNote(selectedObject);
                 selectedObject = null;
                 selectedObjectGroup = null;
                 selectedObjectToEditCaption = null;

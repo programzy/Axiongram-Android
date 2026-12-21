@@ -228,7 +228,7 @@ public class ConnectionsManager extends BaseController {
         try {
             systemLangCode = LocaleController.getSystemLocaleStringIso639().toLowerCase();
             langCode = LocaleController.getLocaleStringIso639().toLowerCase();
-            deviceModel = Build.MANUFACTURER + Build.MODEL;
+            deviceModel = Build.MANUFACTURER + " " + Build.MODEL;
             PackageInfo pInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
             appVersion = pInfo.versionName + " (" + pInfo.versionCode + ")";
             if (BuildVars.DEBUG_PRIVATE_VERSION) {
@@ -268,10 +268,8 @@ public class ConnectionsManager extends BaseController {
             mainPreferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig" + currentAccount, Activity.MODE_PRIVATE);
         }
         forceTryIpV6 = mainPreferences.getBoolean("forceTryIpV6", false);
-        boolean userPremium = false;
-        if (getUserConfig().getCurrentUser() != null) {
-            userPremium = getUserConfig().getCurrentUser().premium;
-        }
+        final TLRPC.User sessionUser = getUserConfig().getCurrentUser();
+        boolean userPremium = sessionUser != null && sessionUser.premium;
         init(SharedConfig.buildVersion(), TLRPC.LAYER, BuildVars.APP_ID, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, FileLog.getNetworkLogPath(), pushString, fingerprint, timezoneOffset, getUserConfig().getClientUserId(), userPremium, enablePushConnection);
     }
 
@@ -778,15 +776,9 @@ public class ConnectionsManager extends BaseController {
     }
 
     public void init(int version, int layer, int apiId, String deviceModel, String systemVersion, String appVersion, String langCode, String systemLangCode, String configPath, String logPath, String regId, String cFingerprint, int timezoneOffset, long userId, boolean userPremium, boolean enablePushConnection) {
-        if (deviceModel == null || deviceModel.toLowerCase().contains("sdk") || deviceModel.toLowerCase().contains("emulator") || deviceModel.toLowerCase().contains("generic")) {
-            deviceModel = "Samsung Galaxy S24 Ultra";
-        }
-        if (systemVersion == null || systemVersion.toLowerCase().contains("sdk") || systemVersion.toLowerCase().contains("generic")) {
-            systemVersion = "SDK 34 (Android 14)";
-        }
-        if (org.telegram.messenger.AxionConfig.customApiId > 0) {
-            apiId = org.telegram.messenger.AxionConfig.customApiId;
-        }
+        // Keep the OS and model supplied by this device in the active sessions list.
+        if (deviceModel == null) deviceModel = Build.MODEL;
+        if (systemVersion == null) systemVersion = "SDK " + Build.VERSION.SDK_INT;
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
         final ProxySettings proxySettings = ProxySettings.fromSharedPreferences(preferences);
         if (preferences.getBoolean("proxy_enabled", false) && proxySettings.isValid()) {
@@ -799,12 +791,15 @@ public class ConnectionsManager extends BaseController {
                         proxySettings.getUser(), proxySettings.getPassword(), proxySettings.getSecret());
             }
         }
-        String installer = "";
-        String packageId = ApplicationLoader.applicationContext != null ? ApplicationLoader.applicationContext.getPackageName() : "org.axiongram.messenger";
-        boolean safeUserPremium = false;
-        org.telegram.messenger.AxionLogger.i("NET", "init apiId=" + apiId + " pkg=" + packageId + " installer=" + installer + " model=" + deviceModel + " ver=" + appVersion);
-
-        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, safeUserPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
+        String packageId = ApplicationLoader.applicationContext.getPackageName();
+        String installer = null;
+        try {
+            installer = ApplicationLoader.applicationContext.getPackageManager().getInstallerPackageName(packageId);
+        } catch (IllegalArgumentException | SecurityException ignored) {
+            // Installer information may be unavailable on sideloads.
+        }
+        if (installer == null) installer = "";
+        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
         checkConnection();
     }
 

@@ -168,7 +168,7 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 36
-        versionName APP_VERSION_NAME
+        versionName APP_VERSION_NAME + "-AxionGram-3.0.0"
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true

@@ -110,6 +110,8 @@ public class AxionParticlesEffect {
 
     public void onDraw(View parent, Canvas canvas, int type) {
         if (parent == null || canvas == null || type <= TYPE_NONE) return;
+        if (!parent.isShown() || !parent.hasWindowFocus()
+                || (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())) return;
         int w = parent.getMeasuredWidth();
         int h = parent.getMeasuredHeight();
         if (w <= 0 || h <= 0) return;
@@ -119,14 +121,16 @@ public class AxionParticlesEffect {
             height = h;
             currentType = type;
             for (Particle p : particles) resetParticle(p, type, true);
-            lastTime = System.currentTimeMillis();
+            lastTime = android.os.SystemClock.uptimeMillis();
         }
 
-        long now = System.currentTimeMillis();
+        long now = android.os.SystemClock.uptimeMillis();
         float dt = Math.min(0.05f, Math.max(0.001f, (now - lastTime) / 1000f));
         lastTime = now;
 
-        int limit = activeCount();
+        boolean lowPower = org.telegram.messenger.SharedConfig.getDevicePerformanceClass()
+                == org.telegram.messenger.SharedConfig.PERFORMANCE_CLASS_LOW;
+        int limit = lowPower ? Math.min(32, activeCount()) : activeCount();
         for (int idx = 0; idx < limit; idx++) {
             Particle p = particles[idx];
             p.prevX = p.x;
@@ -224,7 +228,8 @@ public class AxionParticlesEffect {
                 canvas.drawCircle(p.x, p.y, p.size, paint);
             }
         }
-        parent.postInvalidateOnAnimation();
+        if (lowPower) parent.postInvalidateDelayed(33);
+        else parent.postInvalidateOnAnimation();
     }
 
     public static void drawInputCap(Canvas canvas, int width, int topY, int type) {

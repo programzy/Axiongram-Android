@@ -34,6 +34,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
     private static final int ID_CATEGORY_PICKER = 11;
     private static final int ID_REFRESH_CATALOG = 12;
     private static final int ID_IMPORT_FILE = 13;
+    private static final int ID_PAUSE = 14;
     private static final int REQ_PICK_AXN_FILE = 7401;
     private static final int ID_PLUGIN_BASE = 1000;
 
@@ -108,7 +109,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         }
 
         AxionPluginManager.fetchRemoteCatalogAsync(false, () -> {
-            if (listView != null && listView.adapter != null) {
+            if (getParentActivity() != null && listView != null && listView.isAttachedToWindow() && listView.adapter != null) {
                 listView.adapter.update(true);
             }
         });
@@ -137,11 +138,13 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         visiblePlugins.clear();
         visiblePlugins.addAll(AxionPluginManager.getPlugins(currentCategory, searchQuery));
 
+        items.add(UItem.asCheck(ID_PAUSE, "Приостановить все плагины")
+                .setChecked(org.telegram.messenger.AxionConfig.pluginsPaused));
         items.add(UItem.asButton(ID_CATEGORY_PICKER, R.drawable.settings_folders, "Категория", currentCategory + " (" + visiblePlugins.size() + ")"));
-        items.add(UItem.asButton(ID_IMPORT_FILE, R.drawable.msg_openin, "Установить из файла (.axn / .json / .py)", "Выбрать файл"));
+        items.add(UItem.asButton(ID_IMPORT_FILE, R.drawable.msg_openin, "Импорт плагина", "Выбрать файл"));
         items.add(UItem.asButton(ID_CREATE_CUSTOM, R.drawable.msg_add, "Создать или вставить код", "Конструктор"));
         items.add(UItem.asButton(ID_REFRESH_CATALOG, R.drawable.msg_info, "Обновить каталог сообщества"));
-        items.add(UItem.asShadow("Устанавливайте плагины .axn прямо из чатов или проводника, а также экспортируйте свои макросы в .axn для публикации."));
+        items.add(UItem.asShadow("После импорта проверьте правило замены и включите его вручную. Пауза сохраняет выбранные плагины."));
 
         items.add(UItem.asHeader(currentCategory.equals(AxionPluginManager.CAT_ALL) ? "Опубликованные плагины" : currentCategory));
 
@@ -161,7 +164,10 @@ public class AxionPluginMarketActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == ID_CATEGORY_PICKER) {
+        if (item.id == ID_PAUSE) {
+            org.telegram.messenger.AxionConfig.setPluginsPaused(!org.telegram.messenger.AxionConfig.pluginsPaused);
+            if (listView != null && listView.adapter != null) listView.adapter.update(true);
+        } else if (item.id == ID_CATEGORY_PICKER) {
             showCategoryDialog();
         } else if (item.id == ID_IMPORT_FILE) {
             openAxnFilePicker();
@@ -170,6 +176,7 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         } else if (item.id == ID_REFRESH_CATALOG) {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Обновление каталога...").show();
             AxionPluginManager.fetchRemoteCatalogAsync(true, () -> {
+                if (getParentActivity() == null || listView == null || !listView.isAttachedToWindow()) return;
                 if (listView != null && listView.adapter != null) {
                     listView.adapter.update(true);
                 }
@@ -270,10 +277,10 @@ public class AxionPluginMarketActivity extends UniversalFragment {
                 org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
                     if (getParentActivity() == null || listView == null || !listView.isAttachedToWindow()) return;
                     if (plugin != null) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Установлен плагин «" + plugin.name + "»").show();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Импорт завершён. Включите правило в маркете").show();
                         if (listView.adapter != null) listView.adapter.update(true);
                     } else {
-                        BulletinFactory.of(this).createErrorBulletin("Проверьте формат плагина и размер файла (до 512 КБ)").show();
+                        BulletinFactory.of(this).createErrorBulletin("Проверьте правило, повтор ID и размер файла (до 512 КБ)").show();
                     }
                 });
             });
@@ -343,10 +350,10 @@ public class AxionPluginMarketActivity extends UniversalFragment {
         builder.setView(layout);
         builder.setPositiveButton("Импортировать", (d, w) -> {
             if (AxionPluginManager.importFromJson(jsonInput.getText().toString())) {
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Плагин импортирован").show();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Импорт завершён. Проверьте и включите правило").show();
                 if (listView != null && listView.adapter != null) listView.adapter.update(true);
             } else {
-                BulletinFactory.of(this).createErrorBulletin("Неверный формат JSON").show();
+                BulletinFactory.of(this).createErrorBulletin("Проверьте правило и уникальность ID").show();
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);

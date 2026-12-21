@@ -29,7 +29,7 @@ public class AxionLogger {
                 try {
                     StringWriter sw = new StringWriter();
                     throwable.printStackTrace(new PrintWriter(sw));
-                    String header = "=== CRASH [" + formatNow() + "] Thread: " + thread.getName() +
+                    String header = "=== CRASH [" + formatNow() + "] Axion " + AxionConfig.VERSION + " Thread: " + thread.getName() +
                             " | Device: " + Build.MANUFACTURER + " " + Build.MODEL +
                             " (SDK " + Build.VERSION.SDK_INT + ") ===\n";
                     appendToFileSync(header + sw.toString() + "\n");
@@ -116,7 +116,7 @@ public class AxionLogger {
                 sb.append("Package: ").append(ApplicationLoader.applicationContext.getPackageName()).append("\n");
             }
         } catch (Throwable ignored) {}
-        sb.append("AppVersion: ").append(BuildVars.BUILD_VERSION_STRING).append(" (API_ID=").append(BuildVars.APP_ID).append(")\n\n");
+        sb.append("AxionGram ").append(AxionConfig.VERSION).append(" / Telegram ").append(BuildVars.BUILD_VERSION_STRING).append("\n\n");
 
         File f = getLogFile();
         if (f != null && f.exists()) {
@@ -135,6 +135,55 @@ public class AxionLogger {
             sb.append(line).append("\n");
         }
         return sb.toString();
+    }
+
+    // Export only exception classes and stack positions. RPC errors are not crashes.
+    public static synchronized String getLastCrash() {
+        File current = getLogFile();
+        if (current == null) return "";
+        for (File file : new File[] {current, new File(current.getParentFile(), "axion_logs_old.txt")}) {
+            if (!file.isFile()) continue;
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"))) {
+                String report = extractCrash(in);
+                if (!report.isEmpty()) return report;
+            } catch (java.io.IOException ignored) {}
+        }
+        return "";
+    }
+
+    static String extractCrash(BufferedReader in) throws java.io.IOException {
+        StringBuilder report = new StringBuilder();
+        boolean reading = false;
+        String line;
+        while ((line = in.readLine()) != null) {
+            if (line.startsWith("=== CRASH [")) {
+                report.setLength(0);
+                int end = line.indexOf("] ");
+                if (end < 0) continue;
+                report.append(line, 0, end + 1);
+                int thread = line.indexOf(" Thread: ");
+                if (thread > end && line.substring(end + 1, thread).matches(" Axion [0-9.]+")) {
+                    report.append(line, end + 1, thread);
+                }
+                report.append(" | SDK ").append(Build.VERSION.SDK_INT).append('\n');
+                reading = true;
+            } else if (line.startsWith("[") || line.trim().isEmpty()) {
+                reading = false;
+            } else if (reading && report.length() < 16000) {
+                String part = line.trim();
+                if (part.startsWith("at ") && part.length() < 500 && part.endsWith(")")) {
+                    report.append(part).append('\n');
+                } else {
+                    if (part.startsWith("Caused by: ")) part = part.substring(11);
+                    int colon = part.indexOf(':');
+                    String type = colon < 0 ? part : part.substring(0, colon);
+                    if (type.length() < 256 && type.matches("[\\w.$]+(Exception|Error|Throwable)")) {
+                        report.append(type).append('\n');
+                    }
+                }
+            }
+        }
+        return report.toString();
     }
 
     public static synchronized void clearLogs() {

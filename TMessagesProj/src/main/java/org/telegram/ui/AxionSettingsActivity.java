@@ -4,7 +4,6 @@ import android.content.Context;
 import android.view.View;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AxionConfig;
-import org.telegram.messenger.AxionPluginManager;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
@@ -18,11 +17,11 @@ import java.util.ArrayList;
 
 public class AxionSettingsActivity extends UniversalFragment {
 
-    private static final int ID_PLUGIN_MARKET = 100;
+    private AxionHomeView home;
+    private static final int ID_DEVICES = 114;
     private static final int ID_LOGS_DIAGNOSTICS = 101;
     private static final int ID_CUSTOM_API = 102;
     private static final int ID_NOTES = 103;
-    private static final int ID_DIGITAL_ID = 104;
     private static final int ID_QUICK_COMMANDS = 24;
     private static final int ID_UTM_CLEANER = 25;
     private static final int ID_FANCY_TEXT = 26;
@@ -31,7 +30,6 @@ public class AxionSettingsActivity extends UniversalFragment {
     private static final int ID_WORD_FILTER = 29;
     private static final int ID_ACTIVITY_CENTER = 105;
     private static final int ID_STATS = 106;
-    private static final int ID_VISUALS = 109;
     private static final int ID_ABOUT_MOD = 110;
     private static final int ID_VOICE_CHANGER = 111;
     private static final int ID_SILENT_SEND = 112;
@@ -72,6 +70,10 @@ public class AxionSettingsActivity extends UniversalFragment {
     @Override
     public View createView(Context context) {
         setHasOwnBackground(true);
+        home = new AxionHomeView(context,
+                () -> presentFragment(new AxionDigitalIdActivity()),
+                () -> presentFragment(new AxionVisualsActivity()),
+                () -> presentFragment(new AxionPluginMarketActivity()));
         fragmentView = super.createView(context);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
@@ -90,29 +92,26 @@ public class AxionSettingsActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        return "Настройки AxionGram";
+        return "AxionGram";
     }
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         AxionConfig.loadConfig();
 
-        items.add(UItem.asHeader("Профиль и оформление"));
-        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", AxionConfig.getAxionBadgeName()));
-        items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Темы и чаты", AxionConfig.bubbleRadius + " dp"));
-        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
-        items.add(UItem.asShadow(null));
+        if (home != null) items.add(UItem.asCustomShadow(home));
         items.add(UItem.asHeader("Инструменты"));
-        items.add(UItem.asButton(ID_PLUGIN_MARKET, R.drawable.msg_add, "Маркет плагинов", AxionPluginManager.getInstalledCount() + " актив."));
+        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
         items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Заметки", String.valueOf(AxionConfig.getNotes().size())));
         items.add(UItem.asButton(ID_ACTIVITY_CENTER, R.drawable.msg_log, "Центр активности", String.valueOf(AxionConfig.getActivityFeed().size())));
         items.add(UItem.asButton(ID_STATS, R.drawable.msg_info, "Статистика клиента", String.valueOf(AxionConfig.statSent + AxionConfig.statEditsCaught + AxionConfig.statDeletedCaught)));
         items.add(UItem.asShadow(null));
-        items.add(UItem.asHeader("О приложении"));
-        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "AxionGram", "v2.3.0"));
+        items.add(UItem.asHeader("Аккаунт и приложение"));
+        items.add(UItem.asButton(ID_DEVICES, R.drawable.settings_privacy, "Устройства", "Активные сеансы"));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "AxionGram", "v" + AxionConfig.VERSION));
         items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Диагностика", "Журнал ошибок"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
-                ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
+                ? String.valueOf(AxionConfig.customApiId) : "По умолчанию";
         items.add(UItem.asButton(ID_CUSTOM_API, R.drawable.settings_privacy, "Свои API_ID и API_HASH", apiVal));
         items.add(UItem.asShadow("Данные приложения доступны на my.telegram.org. Не передавайте API_HASH другим людям."));
 
@@ -244,7 +243,7 @@ public class AxionSettingsActivity extends UniversalFragment {
         if (fragment == null || fragment.getParentActivity() == null) return;
         Context context = fragment.getParentActivity();
         new AlertDialog.Builder(context, fragment.getResourceProvider())
-                .setTitle("AxionGram v2.0.0")
+                .setTitle("AxionGram v" + AxionConfig.VERSION)
                 .setMessage(
                         "Кастомный Android-клиент Telegram с акцентом на визуал, плагины, приватность и удобство:\n\n" +
                         "• Маркет плагинов с импортом/экспортом .axn прямо из чатов и проводника\n" +
@@ -298,8 +297,8 @@ public class AxionSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == ID_PLUGIN_MARKET) {
-            presentFragment(new AxionPluginMarketActivity());
+        if (item.id == ID_DEVICES) {
+            presentFragment(new SessionsActivity(SessionsActivity.TYPE_DEVICES));
             return;
         } else if (item.id == ID_LOGS_DIAGNOSTICS) {
             presentFragment(new AxionLogsActivity());
@@ -310,17 +309,11 @@ public class AxionSettingsActivity extends UniversalFragment {
         } else if (item.id == ID_NOTES) {
             presentFragment(new AxionNotesActivity());
             return;
-        } else if (item.id == ID_DIGITAL_ID) {
-            presentFragment(new AxionDigitalIdActivity());
-            return;
         } else if (item.id == ID_ACTIVITY_CENTER) {
             presentFragment(new AxionActivityCenterActivity());
             return;
         } else if (item.id == ID_STATS) {
             presentFragment(new AxionStatsActivity());
-            return;
-        } else if (item.id == ID_VISUALS) {
-            presentFragment(new AxionVisualsActivity());
             return;
         } else if (item.id == ID_ABOUT_MOD) {
             presentFragment(new AxionAboutActivity());
@@ -455,7 +448,7 @@ public class AxionSettingsActivity extends UniversalFragment {
         layout.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
 
         android.widget.TextView info = new android.widget.TextView(context);
-        info.setText("Получите личные ключи на my.telegram.org/apps. Это полностью отключает серверную проверку официального клиента (401 AUTH_KEY_UNREGISTERED). После сохранения перезапустите приложение.");
+        info.setText("Указывайте только данные своего приложения с my.telegram.org. Изменения вступят в силу после перезапуска. Смена API не восстанавливает отозванные сеансы.");
         info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider()));
         info.setTextSize(13);
         layout.addView(info);
@@ -478,6 +471,9 @@ public class AxionSettingsActivity extends UniversalFragment {
         hashInput.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
         hashInput.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField, getResourceProvider()), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
         hashInput.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        hashInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        hashInput.setSaveEnabled(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) hashInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         if (AxionConfig.customApiHash != null) {
             hashInput.setText(AxionConfig.customApiHash);
         }
@@ -491,20 +487,16 @@ public class AxionSettingsActivity extends UniversalFragment {
             try {
                 parsedId = Integer.parseInt(idStr);
             } catch (Exception ignored) {}
-            if (parsedId <= 0 || hashStr.length() < 16) {
+            if (parsedId <= 0 || !hashStr.matches("[a-fA-F0-9]{32}")) {
                 android.widget.Toast.makeText(context, "Введите корректные API_ID и API_HASH", android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
-            AxionConfig.setCustomApiId(parsedId);
-            AxionConfig.setCustomApiHash(hashStr);
-            org.telegram.messenger.BuildVars.APP_ID = parsedId;
-            org.telegram.messenger.BuildVars.APP_HASH = hashStr;
-            android.widget.Toast.makeText(context, "Сохранено! Перезапустите AxionGram и войдите заново.", android.widget.Toast.LENGTH_LONG).show();
+            AxionConfig.saveApiSettings(parsedId, hashStr);
+            android.widget.Toast.makeText(context, "Сохранено! Перезапустите AxionGram.", android.widget.Toast.LENGTH_LONG).show();
             if (listView != null && listView.adapter != null) listView.adapter.update(true);
         });
         builder.setNeutralButton("Сбросить", (dialog, which) -> {
-            AxionConfig.setCustomApiId(0);
-            AxionConfig.setCustomApiHash("");
+            AxionConfig.saveApiSettings(0, "");
             android.widget.Toast.makeText(context, "Сброшено. Перезапустите приложение.", android.widget.Toast.LENGTH_SHORT).show();
             if (listView != null && listView.adapter != null) listView.adapter.update(true);
         });

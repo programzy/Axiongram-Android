@@ -122,8 +122,11 @@ public class AxionCreatePluginActivity extends BaseFragment {
                 BulletinFactory.of(AxionCreatePluginActivity.this).createErrorBulletin("Укажите название и триггер").show();
                 return;
             }
-            AxionPluginManager.PluginInfo created = AxionPluginManager.addCustomPlugin(name, pattern, replacement, desc);
-            created.icon = selectedIcon;
+            AxionPluginManager.PluginInfo created = AxionPluginManager.addCustomPlugin(name, pattern, replacement, desc, selectedIcon);
+            if (created == null) {
+                BulletinFactory.of(this).createErrorBulletin("Проверьте длину правила и количество плагинов").show();
+                return;
+            }
             if (onCreated != null) onCreated.run();
             finishFragment();
         });

@@ -24,6 +24,9 @@ import org.telegram.ui.Components.LayoutHelper;
 public class AxionLogsActivity extends BaseFragment {
 
     private TextView logTextView;
+    private boolean crashOnly = true;
+    private int requestId;
+    private String displayed = "";
 
     @Override
     public View createView(Context context) {
@@ -43,7 +46,7 @@ public class AxionLogsActivity extends BaseFragment {
                 } else if (id == 1) {
                     copyLogs();
                 } else if (id == 2) {
-                    AxionLogger.clearLogs();
+                    org.telegram.messenger.Utilities.globalQueue.postRunnable(AxionLogger::clearLogs);
                     refreshLogs();
                     BulletinFactory.of(AxionLogsActivity.this).createSimpleBulletin(R.raw.chats_infotip, "Логи очищены").show();
                 }
@@ -59,14 +62,19 @@ public class AxionLogsActivity extends BaseFragment {
         buttonsBar.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
 
         TextView copyBtn = new TextView(context);
-        copyBtn.setText("Скопировать логи");
+        copyBtn.setText("Весь журнал");
+        copyBtn.setContentDescription("Переключить последний сбой и весь журнал");
         copyBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         copyBtn.setTypeface(Typeface.DEFAULT_BOLD);
         copyBtn.setTextColor(0xFFFFFFFF);
         copyBtn.setGravity(Gravity.CENTER);
         copyBtn.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(10), AndroidUtilities.dp(14), AndroidUtilities.dp(10));
         copyBtn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), Theme.getColor(Theme.key_featuredStickers_addButton)));
-        copyBtn.setOnClickListener(v -> copyLogs());
+        copyBtn.setOnClickListener(v -> {
+            crashOnly = !crashOnly;
+            copyBtn.setText(crashOnly ? "Весь журнал" : "Последний сбой");
+            refreshLogs();
+        });
         buttonsBar.addView(copyBtn, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 6, 0));
 
         TextView refreshBtn = new TextView(context);
@@ -91,24 +99,34 @@ public class AxionLogsActivity extends BaseFragment {
         logTextView.setTextIsSelectable(true);
         scrollView.addView(logTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        root.addView(scrollView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        root.addView(scrollView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
 
         refreshLogs();
         return fragmentView = root;
     }
 
     private void refreshLogs() {
-        if (logTextView != null) {
-            logTextView.setText(AxionLogger.getFullLogs());
-        }
+        int request = ++requestId;
+        boolean lastOnly = crashOnly;
+        displayed = "";
+        logTextView.setText("Загрузка…");
+        org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+            String text = lastOnly ? AxionLogger.getLastCrash() : AxionLogger.getFullLogs();
+            AndroidUtilities.runOnUIThread(() -> {
+                if (request != requestId || getParentActivity() == null || logTextView == null) return;
+                displayed = text;
+                logTextView.setText(text.isEmpty() ? "Сохранённых сбоев нет.\nСброс сеанса Telegram не является падением приложения." : text);
+            });
+        });
     }
 
     private void copyLogs() {
+        if (displayed.isEmpty()) return;
         try {
             ClipboardManager cm = (ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("axion_logs", AxionLogger.getFullLogs()));
-                BulletinFactory.of(this).createCopyBulletin("Логи скопированы в буфер обмена").show();
+                cm.setPrimaryClip(ClipData.newPlainText("axion_logs", displayed));
+                BulletinFactory.of(this).createCopyBulletin("Отчёт скопирован").show();
             }
         } catch (Throwable ignored) {}
     }
