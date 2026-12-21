@@ -60,8 +60,9 @@ public class AxionDigitalIdActivity extends BaseFragment {
         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
         long uid = UserConfig.getInstance(currentAccount).getClientUserId();
         String name = user != null ? UserObject.getUserName(user) : "Axion User";
-        String username = (AxionConfig.customUsernameEnabled && !AxionConfig.customUsername.isEmpty())
-                ? AxionConfig.customUsername : (user != null ? user.username : "");
+        String alias = AxionConfig.customUsernameEnabled && AxionConfig.customUsername != null
+                ? AxionConfig.customUsername.trim().replace("@", "") : "";
+        String username = !alias.isEmpty() ? alias : (user != null ? user.username : "");
         String prefix = AxionConfig.getUserPrefix(user);
 
         // Glassmorphic Hero Card
@@ -70,7 +71,7 @@ public class AxionDigitalIdActivity extends BaseFragment {
         card.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(22), AndroidUtilities.dp(20));
         heroCard = card;
         applyHeroCardStyle();
-        card.setElevation(AndroidUtilities.dp(6));
+        card.setElevation(AndroidUtilities.dp(2));
 
         // Top tags bar
         LinearLayout tagsRow = new LinearLayout(context);
@@ -111,21 +112,27 @@ public class AxionDigitalIdActivity extends BaseFragment {
         nameTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 21);
         nameTv.setTypeface(Typeface.DEFAULT_BOLD);
         nameTv.setTextColor(Color.WHITE);
-        nameLine.addView(nameTv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        nameTv.setSingleLine(true);
+        nameTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nameLine.addView(nameTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         badgePreview = new ImageView(context);
         badgePreview.setImageDrawable(new AxionBadgeDrawable(AxionConfig.axionBadgeStyle, AndroidUtilities.dp(20)));
-        badgePreview.setVisibility(AxionConfig.axionBadgeStyle > 0 ? View.VISIBLE : View.GONE);
+        badgePreview.setContentDescription("Выбрать значок Axion");
+        badgePreview.setVisibility(AxionConfig.axionBadgeEnabled && AxionConfig.axionBadgeStyle > 0 ? View.VISIBLE : View.GONE);
         badgePreview.setOnClickListener(v -> showBadgePicker(context));
         nameLine.addView(badgePreview, LayoutHelper.createLinear(20, 20, 8, 0, 0, 0));
 
-        nameCol.addView(nameLine);
+        nameCol.addView(nameLine, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         if (username != null && !username.isEmpty()) {
             TextView unTv = new TextView(context);
             unTv.setText("@" + username);
+            unTv.setSingleLine(true);
+            unTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            unTv.setOnClickListener(v -> copyToClipboard("@" + username, "Ник скопирован"));
             unTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            unTv.setTextColor(0xBBFFFFFF);
+            unTv.setTextColor(0xE0FFFFFF);
             unTv.setPadding(0, AndroidUtilities.dp(2), 0, 0);
             nameCol.addView(unTv);
         }
@@ -166,9 +173,9 @@ public class AxionDigitalIdActivity extends BaseFragment {
         card.addView(idRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         TextView sloganTv = new TextView(context);
-        sloganTv.setText("AxionGram • Android & Desktop Ecosystem");
+        sloganTv.setText(alias.isEmpty() ? "AxionGram" : "Локальный ник виден только вам");
         sloganTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.5f);
-        sloganTv.setTextColor(0x77FFFFFF);
+        sloganTv.setTextColor(0xCCFFFFFF);
         sloganTv.setPadding(0, AndroidUtilities.dp(14), 0, 0);
         card.addView(sloganTv);
 
@@ -183,7 +190,7 @@ public class AxionDigitalIdActivity extends BaseFragment {
         badgeCard.setOnClickListener(v -> showBadgePicker(context));
 
         TextView bLabel = new TextView(context);
-        bLabel.setText("Значок Axion рядом с ником");
+        bLabel.setText("Значок у имени");
         bLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         bLabel.setTypeface(Typeface.DEFAULT_BOLD);
         bLabel.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
@@ -218,11 +225,25 @@ public class AxionDigitalIdActivity extends BaseFragment {
         LinearLayout actionsRow = new LinearLayout(context);
         actionsRow.setOrientation(LinearLayout.HORIZONTAL);
         final String shareText = name + "\nID: " + uid +
-                (username != null && !username.isEmpty() ? ("\nhttps://t.me/" + username) : "");
-
-        actionsRow.addView(makeActionButton(context, "Поделиться", () -> copyToClipboard(shareText, "Данные скопированы")),
-                LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 5, 0));
-        actionsRow.addView(makeActionButton(context, "Визуал и темы", () -> presentFragment(new AxionVisualsActivity())),
+                (!AxionConfig.customUsernameEnabled && username != null && !username.isEmpty()
+                        ? ("\nhttps://t.me/" + username) : "");
+        TextView share = makeActionButton(context, "Поделиться", () -> {
+            android.app.Activity activity = getParentActivity();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, shareText);
+            try {
+                activity.startActivity(android.content.Intent.createChooser(send, "Поделиться профилем"));
+            } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                copyToClipboard(shareText, "Данные скопированы");
+            }
+        });
+        share.setOnLongClickListener(v -> {
+            copyToClipboard(shareText, "Данные скопированы");
+            return true;
+        });
+        actionsRow.addView(share, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 5, 0));
+        actionsRow.addView(makeActionButton(context, "Темы", () -> presentFragment(new AxionVisualsActivity())),
                 LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 5, 0, 5, 0));
         actionsRow.addView(makeActionButton(context, "Статистика", () -> presentFragment(new AxionStatsActivity())),
                 LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, 5, 0, 0, 0));
@@ -316,6 +337,7 @@ public class AxionDigitalIdActivity extends BaseFragment {
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
         btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(AndroidUtilities.dp(52));
         btn.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12));
         btn.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(14), Theme.getColor(Theme.key_windowBackgroundWhite)));
         btn.setOnClickListener(v -> onClick.run());

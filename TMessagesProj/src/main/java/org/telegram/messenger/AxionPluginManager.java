@@ -283,7 +283,8 @@ public class AxionPluginManager {
             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             int n;
-            while ((n = is.read(buf)) > 0 && baos.size() < 512 * 1024) {
+            while ((n = is.read(buf)) != -1) {
+                if (n <= 0 || n > 512 * 1024 - baos.size()) return null;
                 baos.write(buf, 0, n);
             }
             return importFromAxnString(baos.toString("UTF-8"), fileName);

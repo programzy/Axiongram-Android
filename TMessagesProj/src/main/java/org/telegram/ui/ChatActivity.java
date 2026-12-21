@@ -32184,7 +32184,7 @@ public class ChatActivity extends BaseFragment implements
             final boolean isReactionsAvailableFinal = !suggestEdit && isReactionsAvailable;
 
             int flags = 0;
-            if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo) {
+            if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo || options.contains(OPTION_AXION_MORE)) {
                 flags |= ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK;
             }
 
@@ -33048,12 +33048,19 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
 
-                        if (popupLayout.getSwipeBack() != null) {
+                        if (subOpts.isEmpty()) {
+                            cell.setVisibility(View.GONE);
+                        } else if (popupLayout.getSwipeBack() != null) {
+                            final MessageObject menuMessage = selectedObject;
                             for (int s = 0; s < subOpts.size(); s++) {
                                 final int subOptId = subOpts.get(s);
                                 ActionBarMenuSubItem subCell = new ActionBarMenuSubItem(getParentActivity(), s == 0, s == subOpts.size() - 1, themeDelegate);
                                 subCell.setTextAndIcon(subTitles.get(s), subIcons.get(s));
-                                subCell.setOnClickListener(v1 -> processSelectedOption(subOptId));
+                                subCell.setOnClickListener(v1 -> {
+                                    if (selectedObject == menuMessage && getParentActivity() != null && !isPaused) {
+                                        processSelectedOption(subOptId);
+                                    }
+                                });
                                 axSub.addView(subCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                             }
                             final int axSwipeIdx = popupLayout.addViewToSwipeBack(axSub);
@@ -33070,10 +33077,11 @@ public class ChatActivity extends BaseFragment implements
                             for (int s = 0; s < subOpts.size(); s++) optsArr[s] = subOpts.get(s);
                             cell.setOnClickListener(v1 -> {
                                 closeMenu();
-                                if (getParentActivity() == null || optsArr.length == 0) return;
+                                if (getParentActivity() == null || isPaused || getParentActivity().isFinishing() || getParentActivity().isDestroyed()) return;
                                 new AlertDialog.Builder(getParentActivity(), themeDelegate)
                                         .setTitle("⚡ Действия Axion")
                                         .setItems(titlesArr, (d, which) -> {
+                                            if (getParentActivity() == null || isPaused || which < 0 || which >= optsArr.length) return;
                                             selectedObject = targetMsg;
                                             selectedObjectGroup = targetGrp;
                                             processSelectedOption(optsArr[which]);
@@ -34399,7 +34407,8 @@ public class ChatActivity extends BaseFragment implements
             }
             final String finalResult = translated;
             AndroidUtilities.runOnUIThread(() -> {
-                if (getParentActivity() == null) return;
+                if (getParentActivity() == null || getParentActivity().isFinishing() || getParentActivity().isDestroyed()
+                        || isPaused || fragmentView == null || !fragmentView.isAttachedToWindow()) return;
                 if (finalResult == null || finalResult.isEmpty()) {
                     org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createErrorBulletin("Не удалось перевести сообщение").show();
                     return;
@@ -35242,12 +35251,20 @@ public class ChatActivity extends BaseFragment implements
                         }
                         org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, "Загрузка файла... Нажмите снова через секунду").show();
                     } else {
-                        org.telegram.messenger.AxionPluginManager.PluginInfo pl = org.telegram.messenger.AxionPluginManager.importFromFile(docFile);
-                        if (pl != null) {
-                            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, "Плагин «" + pl.name + "» установлен!").show();
-                        } else {
-                            org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createErrorBulletin("Неверный формат плагина .axn").show();
-                        }
+                        Utilities.globalQueue.postRunnable(() -> {
+                            org.telegram.messenger.AxionPluginManager.PluginInfo pl =
+                                    org.telegram.messenger.AxionPluginManager.importFromFile(docFile);
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (isPaused || getParentActivity() == null || fragmentView == null || !fragmentView.isAttachedToWindow()) return;
+                                if (pl != null) {
+                                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createSimpleBulletin(
+                                            R.raw.contact_check, "Установлен плагин «" + pl.name + "»").show();
+                                } else {
+                                    org.telegram.ui.Components.BulletinFactory.of(ChatActivity.this).createErrorBulletin(
+                                            "Проверьте формат плагина и размер файла (до 512 КБ)").show();
+                                }
+                            });
+                        });
                     }
                 }
                 selectedObject = null;

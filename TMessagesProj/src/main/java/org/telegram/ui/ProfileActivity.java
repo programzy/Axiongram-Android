@@ -11777,6 +11777,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
+                if (org.telegram.messenger.AxionConfig.axionBadgeEnabled
+                        && org.telegram.messenger.AxionConfig.axionBadgeStyle > 0
+                        && (user.self || user.id == getUserConfig().getClientUserId()
+                            || org.telegram.messenger.AxionConfig.getUserPrefix(user) != null)) {
+                    SpannableStringBuilder titleWithBadge = new SpannableStringBuilder(newString);
+                    titleWithBadge.append("\u00a0\ufffc");
+                    Drawable badge = new org.telegram.ui.Components.AxionBadgeDrawable(
+                            org.telegram.messenger.AxionConfig.axionBadgeStyle, dp(18));
+                    titleWithBadge.setSpan(new android.text.style.ImageSpan(badge, android.text.style.ImageSpan.ALIGN_CENTER),
+                            titleWithBadge.length() - 1, titleWithBadge.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    newString = titleWithBadge;
+                }
                 nameTextView.setText(newString);
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
@@ -13742,15 +13754,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             }
                             if (username != null) {
                                 SpannableStringBuilder ssb = new SpannableStringBuilder("@" + username);
-                                if (org.telegram.messenger.AxionConfig.axionBadgeEnabled && org.telegram.messenger.AxionConfig.axionBadgeStyle > 0 && user != null && (user.self || org.telegram.messenger.AxionConfig.getUserPrefix(user) != null)) {
-                                    ssb.append("  ");
-                                    int bStart = ssb.length();
-                                    ssb.append("A");
-                                    org.telegram.ui.Components.AxionBadgeDrawable bd = new org.telegram.ui.Components.AxionBadgeDrawable(
-                                            org.telegram.messenger.AxionConfig.axionBadgeStyle, AndroidUtilities.dp(16));
-                                    ssb.setSpan(new android.text.style.ImageSpan(bd, android.text.style.ImageSpan.ALIGN_CENTER),
-                                            bStart, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                                }
                                 if (org.telegram.messenger.AxionConfig.showPeerId && user != null && user.id != 0) {
                                     int start = ssb.length();
                                     ssb.append("  [ID: ").append(String.valueOf(user.id)).append("]");
@@ -13759,7 +13762,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 }
                                 text = ssb;
                                 if (usernameObj != null && !usernameObj.editable) {
-                                    ((SpannableStringBuilder) text).setSpan(makeUsernameLinkSpan(usernameObj), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                    ssb.setSpan(makeUsernameLinkSpan(usernameObj), 0, username.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 }
                             } else {
                                 if (org.telegram.messenger.AxionConfig.showPeerId && user != null && user.id != 0) {

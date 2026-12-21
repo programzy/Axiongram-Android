@@ -97,20 +97,24 @@ public class AxionSettingsActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         AxionConfig.loadConfig();
 
-        items.add(UItem.asHeader("Разделы Axion"));
+        items.add(UItem.asHeader("Профиль и оформление"));
+        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", AxionConfig.getAxionBadgeName()));
+        items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Темы и чаты", AxionConfig.bubbleRadius + " dp"));
+        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asHeader("Инструменты"));
         items.add(UItem.asButton(ID_PLUGIN_MARKET, R.drawable.msg_add, "Маркет плагинов", AxionPluginManager.getInstalledCount() + " актив."));
+        items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Заметки", String.valueOf(AxionConfig.getNotes().size())));
         items.add(UItem.asButton(ID_ACTIVITY_CENTER, R.drawable.msg_log, "Центр активности", String.valueOf(AxionConfig.getActivityFeed().size())));
         items.add(UItem.asButton(ID_STATS, R.drawable.msg_info, "Статистика клиента", String.valueOf(AxionConfig.statSent + AxionConfig.statEditsCaught + AxionConfig.statDeletedCaught)));
-        items.add(UItem.asButton(ID_NOTES, R.drawable.msg_pin, "Секретные заметки и Pinboard", String.valueOf(AxionConfig.getNotes().size())));
-        items.add(UItem.asButton(ID_VISUALS, R.drawable.settings_chat, "Внешний вид и визуал", AxionConfig.bubbleRadius + "dp"));
-        items.add(UItem.asButton(ID_DIGITAL_ID, R.drawable.settings_account, "Профиль Axion", "Открыть"));
-        items.add(UItem.asButton(ID_VOICE_CHANGER, R.drawable.settings_sounds, "Голосовой модулятор", AxionConfig.getVoiceChangerName()));
-        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "О моде AxionGram", "v2.3.0"));
-        items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Логи и диагностика", "Ошибки и краши"));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asHeader("О приложении"));
+        items.add(UItem.asButton(ID_ABOUT_MOD, R.drawable.msg_info, "AxionGram", "v2.3.0"));
+        items.add(UItem.asButton(ID_LOGS_DIAGNOSTICS, R.drawable.msg_info, "Диагностика", "Журнал ошибок"));
         String apiVal = (AxionConfig.customApiId > 0 && AxionConfig.customApiHash != null && !AxionConfig.customApiHash.isEmpty())
                 ? String.valueOf(AxionConfig.customApiId) : "Стандарт (21724)";
         items.add(UItem.asButton(ID_CUSTOM_API, R.drawable.settings_privacy, "Свои API_ID и API_HASH", apiVal));
-        items.add(UItem.asShadow("Если Telegram отключает сессию (401 AUTH_KEY_UNREGISTERED), укажите свои API_ID и API_HASH с my.telegram.org — тогда вылетов сессии больше никогда не будет."));
+        items.add(UItem.asShadow("Данные приложения доступны на my.telegram.org. Не передавайте API_HASH другим людям."));
 
         items.add(UItem.asHeader("Умные инструменты и текст"));
         items.add(UItem.asCheck(ID_QUICK_COMMANDS, "Быстрые слэш-команды (/shrug, /time)")
@@ -121,9 +125,9 @@ public class AxionSettingsActivity extends UniversalFragment {
                 .setChecked(AxionConfig.utmCleaner));
         items.add(UItem.asShadow("Автоматически удаляет utm_*, fbclid, gclid, igshid, si из отправляемых ссылок."));
 
-        items.add(UItem.asCheck(ID_LIVE_TRANSLATE, "Live Translate (перевод в меню сообщения)")
+        items.add(UItem.asCheck(ID_LIVE_TRANSLATE, "Перевод сообщений")
                 .setChecked(AxionConfig.liveTranslate));
-        items.add(UItem.asShadow("Добавляет пункт «Перевести (Axion)» в меню любого сообщения."));
+        items.add(UItem.asShadow("При выборе перевода текст сообщения отправляется в Google Переводчик."));
 
         items.add(UItem.asButton(ID_WORD_FILTER, "🛡️ Антиспойлер / Фильтр слов", AxionConfig.wordFilterEnabled ? "Вкл" : "Выкл"));
         items.add(UItem.asShadow("Скрывает указанные слова или спойлеры в чатах, заменяя их на [скрыто]."));

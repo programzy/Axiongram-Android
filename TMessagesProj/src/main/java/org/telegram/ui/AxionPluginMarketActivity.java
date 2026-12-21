@@ -257,18 +257,26 @@ public class AxionPluginMarketActivity extends UniversalFragment {
             Uri uri = data.getData();
             Context ctx = getParentActivity();
             if (ctx == null) return;
-            try (java.io.InputStream is = ctx.getContentResolver().openInputStream(uri)) {
-                String path = uri.getLastPathSegment();
-                AxionPluginManager.PluginInfo p = AxionPluginManager.importFromInputStream(is, path != null ? path : "plugin.axn");
-                if (p != null) {
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Установлен плагин «" + p.name + "»").show();
-                    if (listView != null && listView.adapter != null) listView.adapter.update(true);
-                } else {
-                    BulletinFactory.of(this).createErrorBulletin("Не удалось прочитать плагин (.axn / .json / .py)").show();
+            android.content.ContentResolver resolver = ctx.getApplicationContext().getContentResolver();
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                AxionPluginManager.PluginInfo result = null;
+                try (java.io.InputStream stream = resolver.openInputStream(uri)) {
+                    String path = uri.getLastPathSegment();
+                    result = AxionPluginManager.importFromInputStream(stream, path != null ? path : "plugin.axn");
+                } catch (java.io.IOException | RuntimeException e) {
+                    org.telegram.messenger.FileLog.e(e);
                 }
-            } catch (Throwable e) {
-                BulletinFactory.of(this).createErrorBulletin("Ошибка чтения файла").show();
-            }
+                final AxionPluginManager.PluginInfo plugin = result;
+                org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+                    if (getParentActivity() == null || listView == null || !listView.isAttachedToWindow()) return;
+                    if (plugin != null) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Установлен плагин «" + plugin.name + "»").show();
+                        if (listView.adapter != null) listView.adapter.update(true);
+                    } else {
+                        BulletinFactory.of(this).createErrorBulletin("Проверьте формат плагина и размер файла (до 512 КБ)").show();
+                    }
+                });
+            });
         }
     }
 
